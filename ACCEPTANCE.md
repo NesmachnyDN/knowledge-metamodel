@@ -1,0 +1,3 @@
+# Acceptance
+
+P0 demonstrates several synthetic types, property constraints, typed relations, reusable evidence and scoped maturity using existing tools. Validate positive and negative instances and cross-reference rules, demonstrate supported Markdown mapping, immutable release pins and an explicit migration between two versions. Identify constraints not preserved by generators. Test compatibility from a consumer without network access. No automatic migration or knowledge approval. Semantic completeness requires independent subject review; structural validation does not establish truth. Public fixtures are synthetic and licensed. Use SDD and quality standards for every change.
