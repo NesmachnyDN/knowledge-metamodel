@@ -1,0 +1,25 @@
+id: urn:kmm:poc:local:0.1.0
+name: local
+version: 0.1.0
+prefixes:
+  kmm: "urn:kmm:poc:"
+default_prefix: kmm
+default_range: string
+imports:
+  - architecture
+classes:
+  LocalEntity:
+    is_a: ArchitectureEntity
+    slot_usage:
+      kind: { range: LocalKind }
+  LocalBundle:
+    is_a: Bundle
+    tree_root: true
+    slot_usage:
+      profile_version: { equals_string: "urn:kmm:poc:local:0.1.0" }
+      nodes: { range: LocalEntity }
+enums:
+  LocalKind:
+    inherits: [ArchitectureKind]
+    permissible_values:
+      LocalService: {}

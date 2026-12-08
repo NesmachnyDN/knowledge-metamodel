@@ -1,0 +1,50 @@
+{
+  "core_version": "urn:kmm:poc:core:0.1.0",
+  "profile_version": "urn:kmm:poc:architecture:0.1.0",
+  "knowledge_revision": "r1",
+  "nodes": [
+    { "id": "app", "kind": "Application", "label": "Demo app" },
+    { "id": "api", "kind": "Interface", "label": "Demo API" },
+    { "id": "cap", "kind": "Capability", "label": "Demo capability" }
+  ],
+  "sources": [{ "id": "src", "revision": "s1" }],
+  "evidence": [
+    {
+      "id": "ev1",
+      "source": "src",
+      "source_revision": "s1",
+      "locator": "paragraph 1",
+      "stance": "supports"
+    },
+    {
+      "id": "ev2",
+      "source": "src",
+      "source_revision": "s1",
+      "locator": "paragraph 2",
+      "stance": "contradicts"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "source": "app",
+      "target": "api",
+      "relation": "exposes",
+      "evidence": ["ev1", "ev2"]
+    },
+    { "id": "c2", "source": "app", "target": "cap", "relation": "supports", "evidence": ["ev1"] }
+  ],
+  "assessments": [
+    {
+      "claim": "c1",
+      "claim_revision": "r1",
+      "scope": "interface existence",
+      "maturity": "L2",
+      "coverage": 0.5,
+      "confidence": 0.7,
+      "freshness": "current",
+      "review": "pending",
+      "lifecycle": "active"
+    }
+  ]
+}

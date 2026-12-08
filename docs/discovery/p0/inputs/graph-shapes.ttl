@@ -1,0 +1,40 @@
+@prefix k: <urn:kmm:poc:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+k:ClaimShape a sh:NodeShape ;
+  sh:targetClass k:Claim ;
+  sh:property [ sh:path k:evidence ; sh:class k:Evidence ; sh:minCount 1 ] ;
+  sh:property [ sh:path k:source ; sh:class k:Application ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:or (
+    [ sh:property [ sh:path k:relation ; sh:hasValue "exposes" ] ;
+      sh:property [ sh:path k:target ; sh:class k:Interface ; sh:minCount 1 ; sh:maxCount 1 ] ]
+    [ sh:property [ sh:path k:relation ; sh:hasValue "supports" ] ;
+      sh:property [ sh:path k:target ; sh:class k:Capability ; sh:minCount 1 ; sh:maxCount 1 ] ]
+  ) .
+k:EvidenceShape a sh:NodeShape ;
+  sh:targetClass k:Evidence ;
+  sh:property [ sh:path k:source ; sh:class k:SourceRevision ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:sparql [
+    sh:message "Evidence must name its source revision" ;
+    sh:select """PREFIX k: <urn:kmm:poc:>
+      SELECT $this WHERE {
+        $this k:source ?s ; k:source_revision ?r .
+        FILTER NOT EXISTS { ?s k:revision ?r . }
+      }"""
+  ] .
+k:AssessmentShape a sh:NodeShape ;
+  sh:targetClass k:Assessment ;
+  sh:property [ sh:path k:claim ; sh:class k:Claim ; sh:minCount 1 ] ;
+  sh:sparql [
+    sh:message "Assessment revision must match the experimental bundle revision" ;
+    sh:select """PREFIX k: <urn:kmm:poc:>
+      SELECT $this WHERE {
+        $this k:claim_revision ?r .
+        FILTER NOT EXISTS { k:bundle k:knowledge_revision ?r . }
+      }"""
+  ] ;
+  sh:or (
+    [ sh:property [ sh:path k:maturity ; sh:in ("L1" "L2") ] ]
+    [ sh:property [ sh:path k:maturity ; sh:hasValue "L3" ] ;
+      sh:property [ sh:path k:review ; sh:hasValue "independent" ] ]
+  ) .

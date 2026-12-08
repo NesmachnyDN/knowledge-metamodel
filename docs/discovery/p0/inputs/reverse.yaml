@@ -1,0 +1,83 @@
+class_derivations:
+  Bundle:
+    populated_from: Bundle
+    slot_derivations:
+      core_version:
+        populated_from: core_version
+      profile_version:
+        expr: "'urn:kmm:poc:architecture:0.1.0'"
+      knowledge_revision:
+        populated_from: knowledge_revision
+      nodes:
+        populated_from: nodes
+      sources:
+        populated_from: sources
+      evidence:
+        populated_from: evidence
+      claims:
+        populated_from: claims
+      assessments:
+        populated_from: assessments
+  ArchitectureEntity:
+    populated_from: ArchitectureEntity
+    slot_derivations:
+      id:
+        populated_from: id
+      label:
+        populated_from: label
+      kind:
+        populated_from: category
+  ArchitectureClaim:
+    populated_from: ArchitectureClaim
+    slot_derivations:
+      id:
+        populated_from: id
+      source:
+        populated_from: source
+      target:
+        populated_from: target
+      relation:
+        populated_from: relation
+      evidence:
+        populated_from: evidence
+  SourceRevision:
+    populated_from: SourceRevision
+    slot_derivations:
+      id:
+        populated_from: id
+      revision:
+        populated_from: revision
+  Evidence:
+    populated_from: Evidence
+    slot_derivations:
+      id:
+        populated_from: id
+      source:
+        populated_from: source
+      source_revision:
+        populated_from: source_revision
+      locator:
+        populated_from: locator
+      stance:
+        populated_from: stance
+  Assessment:
+    populated_from: Assessment
+    slot_derivations:
+      claim:
+        populated_from: claim
+      claim_revision:
+        populated_from: claim_revision
+      scope:
+        populated_from: scope
+      maturity:
+        populated_from: maturity
+      coverage:
+        populated_from: coverage
+      confidence:
+        populated_from: confidence
+      freshness:
+        populated_from: freshness
+      review:
+        populated_from: review
+      lifecycle:
+        populated_from: lifecycle

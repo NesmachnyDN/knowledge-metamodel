@@ -1,0 +1,55 @@
+id: urn:kmm:poc:core:0.1.0
+name: kmm_core
+version: 0.1.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  kmm: "urn:kmm:poc:"
+default_prefix: kmm
+default_range: string
+imports:
+  - linkml:types
+classes:
+  Entity:
+    attributes:
+      id: { identifier: true, required: true, pattern: "^[a-z][a-z0-9-]*$" }
+      label: { required: true }
+  SourceRevision:
+    attributes:
+      id: { identifier: true, required: true }
+      revision: { required: true }
+  Evidence:
+    attributes:
+      id: { identifier: true, required: true }
+      source: { range: SourceRevision, required: true }
+      source_revision: { required: true }
+      locator: { required: true }
+      stance: { range: Stance, required: true }
+  Claim:
+    attributes:
+      id: { identifier: true, required: true }
+      source: { range: Entity, required: true }
+      target: { range: Entity, required: true }
+      relation: { required: true }
+      evidence: { range: Evidence, multivalued: true, required: true, minimum_cardinality: 1 }
+  Assessment:
+    attributes:
+      claim: { range: Claim, required: true }
+      claim_revision: { required: true }
+      scope: { required: true }
+      maturity: { range: Maturity, required: true }
+      coverage: { range: float, minimum_value: 0, maximum_value: 1, required: true }
+      confidence: { range: float, minimum_value: 0, maximum_value: 1, required: true }
+      freshness: { range: Freshness, required: true }
+      review: { range: Review, required: true }
+      lifecycle: { range: Lifecycle, required: true }
+enums:
+  Stance:
+    permissible_values: { supports: {}, contradicts: {} }
+  Maturity:
+    permissible_values: { L1: {}, L2: {}, L3: {} }
+  Freshness:
+    permissible_values: { current: {}, stale: {} }
+  Review:
+    permissible_values: { pending: {}, independent: {}, human: {} }
+  Lifecycle:
+    permissible_values: { draft: {}, active: {}, deprecated: {} }
