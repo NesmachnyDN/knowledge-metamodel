@@ -1,0 +1,14 @@
+[
+  {
+    "source_revision_id": "urn:kmm:example:p1:source-a-r1",
+    "utf8": "Система exposes API.\n"
+  },
+  {
+    "source_revision_id": "urn:kmm:example:p1:source-a-r2",
+    "utf8": "Система no longer exposes API.\n"
+  },
+  {
+    "source_revision_id": "urn:kmm:example:p1:source-b-r1",
+    "utf8": "Система exposes API.\n"
+  }
+]

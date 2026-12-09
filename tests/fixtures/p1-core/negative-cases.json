@@ -1,0 +1,328 @@
+[
+  {
+    "id": "S01",
+    "expected": "REJECT",
+    "layer": "structure",
+    "invariant": "Entity logical identity is required",
+    "patch": [
+      {
+        "op": "remove",
+        "path": "/entity_revisions/0/entity_id"
+      }
+    ]
+  },
+  {
+    "id": "S02",
+    "expected": "REJECT",
+    "layer": "structure",
+    "invariant": "Evidence binds exact source revision",
+    "patch": [
+      {
+        "op": "remove",
+        "path": "/evidence_fragments/0/source_revision_id"
+      }
+    ]
+  },
+  {
+    "id": "S03",
+    "expected": "REJECT",
+    "layer": "structure",
+    "invariant": "Declared SHA-256 digest has 64 lowercase hex characters",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/source_revisions/0/sha256",
+        "value": "not-a-digest"
+      }
+    ]
+  },
+  {
+    "id": "S04",
+    "expected": "REJECT",
+    "layer": "structure",
+    "invariant": "Only UTF-8 byte-range locator is admitted in this initial subset",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/evidence_fragments/0/locator/kind",
+        "value": "page"
+      }
+    ]
+  },
+  {
+    "id": "S05",
+    "expected": "REJECT",
+    "layer": "structure",
+    "invariant": "Locator offset is an integer, not a string",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/evidence_fragments/0/locator/start",
+        "value": "0"
+      }
+    ]
+  },
+  {
+    "id": "S06",
+    "expected": "REJECT",
+    "layer": "structure",
+    "invariant": "Locator offset must be nonnegative",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/evidence_fragments/0/locator/start",
+        "value": -1
+      }
+    ]
+  },
+  {
+    "id": "S07",
+    "expected": "REJECT",
+    "layer": "structure",
+    "invariant": "Claim-relative stance is a declared enum value",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/claim_revisions/0/evidence/0/stance",
+        "value": "unknown"
+      }
+    ]
+  },
+  {
+    "id": "S08",
+    "expected": "REJECT",
+    "layer": "structure",
+    "invariant": "Unknown storage-path property is outside the proposed closed representation",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/source_revisions/0/path",
+        "value": "demo.md"
+      }
+    ]
+  },
+  {
+    "id": "G01",
+    "expected": "REJECT",
+    "layer": "integrity",
+    "invariant": "Revision-node ID must be globally unique before projection",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/source_revisions/2/revision_id",
+        "value": "urn:kmm:example:p1:app-r1"
+      },
+      {
+        "op": "replace",
+        "path": "/evidence_fragments/2/source_revision_id",
+        "value": "urn:kmm:example:p1:app-r1"
+      }
+    ]
+  },
+  {
+    "id": "G02",
+    "expected": "REJECT",
+    "layer": "integrity",
+    "invariant": "Immutable evidence fragment IDs must be unique",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/evidence_fragments/2/fragment_id",
+        "value": "urn:kmm:example:p1:ev-1"
+      }
+    ]
+  },
+  {
+    "id": "G03",
+    "expected": "REJECT",
+    "layer": "integrity",
+    "invariant": "Evidence source revision must exist",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/evidence_fragments/0/source_revision_id",
+        "value": "urn:kmm:example:p1:absent"
+      }
+    ]
+  },
+  {
+    "id": "G04",
+    "expected": "REJECT",
+    "layer": "integrity",
+    "invariant": "Claim endpoint must reference existing entity revision",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/claim_revisions/0/object_revision_id",
+        "value": "urn:kmm:example:p1:absent"
+      }
+    ]
+  },
+  {
+    "id": "G05",
+    "expected": "REJECT",
+    "layer": "integrity",
+    "invariant": "Claim evidence must reference existing immutable fragment",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/claim_revisions/0/evidence/0/fragment_id",
+        "value": "urn:kmm:example:p1:absent"
+      }
+    ]
+  },
+  {
+    "id": "G06",
+    "expected": "REJECT",
+    "layer": "integrity",
+    "invariant": "Same claim revision/fragment association cannot be duplicated",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/claim_revisions/0/evidence/-",
+        "value": {
+          "fragment_id": "urn:kmm:example:p1:ev-1",
+          "stance": "contradicts"
+        }
+      }
+    ]
+  },
+  {
+    "id": "G07",
+    "expected": "REJECT",
+    "layer": "integrity",
+    "invariant": "Nonempty half-open evidence locator requires start less than end",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/evidence_fragments/0/locator/end",
+        "value": 0
+      }
+    ]
+  },
+  {
+    "id": "I01",
+    "expected": "REJECT",
+    "layer": "historical-integrity",
+    "invariant": "Prior trusted revision ID cannot be rebound to changed bytes",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/source_revisions/0/sha256",
+        "value": "8d0a7d31783447ae87257613045b394ae612a9dc11f256e9b00501665460627e"
+      }
+    ],
+    "context": "Compare against prior immutable positive bundle; the current record alone cannot prove collision."
+  },
+  {
+    "id": "I02",
+    "expected": "REJECT",
+    "layer": "original-resolution",
+    "invariant": "Original bytes must match declared digest",
+    "context": "Supply source-a-r2 bytes when resolving source-a-r1; do not rewrite the record or resolve against latest."
+  },
+  {
+    "id": "I03",
+    "expected": "REJECT",
+    "layer": "original-resolution",
+    "invariant": "Byte-range endpoints must resolve to valid UTF-8 boundaries",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/evidence_fragments/0/locator/start",
+        "value": 1
+      }
+    ],
+    "context": "The first Cyrillic character occupies two bytes."
+  },
+  {
+    "id": "I04",
+    "expected": "UNAVAILABLE_OR_REJECT",
+    "layer": "resolution",
+    "invariant": "Historical reference may remain valid when original bytes unavailable",
+    "context": "Remove source-a-r1 original bytes from the resolution environment, not from the semantic record; no fabricated excerpt."
+  },
+  {
+    "id": "I05",
+    "expected": "REJECT",
+    "layer": "historical-integrity",
+    "invariant": "Immutable entity revision label cannot change in place",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/entity_revisions/0/label",
+        "value": "Synthetic app relabeled"
+      }
+    ],
+    "context": "Prior immutable positive bundle records app-r1 label 'Synthetic app'; the current record alone cannot prove the mutation."
+  },
+  {
+    "id": "I06",
+    "expected": "REJECT",
+    "layer": "historical-integrity",
+    "invariant": "Immutable claim revision assertion cannot change in place",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/claim_revisions/0/relation_type_id",
+        "value": "urn:kmm:example:p1:does-not-expose"
+      }
+    ],
+    "context": "Prior immutable positive bundle records c1-r1 relation_type_id 'urn:kmm:example:p1:exposes'; known relation type does-not-expose and existing target api-r1, but revision is immutable."
+  },
+  {
+    "id": "I07",
+    "expected": "REJECT",
+    "layer": "historical-integrity",
+    "invariant": "Immutable claim revision evidence association set cannot change in place",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/claim_revisions/0/evidence/-",
+        "value": {
+          "fragment_id": "urn:kmm:example:p1:ev-3",
+          "stance": "supports"
+        }
+      }
+    ],
+    "context": "Prior immutable positive bundle records c1-r1 with exactly one evidence association; adding a distinct existing fragment ev-3 mutates the immutable revision."
+  },
+  {
+    "id": "I08",
+    "expected": "REJECT",
+    "layer": "historical-integrity",
+    "invariant": "Immutable evidence fragment locator bound cannot change in place",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/evidence_fragments/0/locator/end",
+        "value": 28
+      }
+    ],
+    "context": "Prior immutable positive bundle records ev-1 locator end=27 on source-a-r1; end=28 matches the 28-byte original but mutates the immutable fragment."
+  },
+  {
+    "id": "I09",
+    "expected": "REJECT",
+    "layer": "original-resolution",
+    "invariant": "Locator end=29 exceeds source-a-r1 UTF-8 byte length 28; original resolution fails with no excerpt",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/evidence_fragments/-",
+        "value": {
+          "fragment_id": "urn:kmm:example:p1:ev-5",
+          "source_revision_id": "urn:kmm:example:p1:source-a-r1",
+          "locator": {
+            "kind": "utf8-byte-range",
+            "start": 0,
+            "end": 29
+          }
+        }
+      }
+    ],
+    "context": "source-a-r1 original UTF-8 bytes length 28, SHA 1349920fc35d0f3d7618d8de63ff9344036aa9c46ffb0c1fbcc2d6330f5f1de6; half-open [0,29) is out of bounds; resolution fails, no excerpt fabricated.",
+    "expected_excerpt": null,
+    "original_sha256": "1349920fc35d0f3d7618d8de63ff9344036aa9c46ffb0c1fbcc2d6330f5f1de6"
+  }
+]

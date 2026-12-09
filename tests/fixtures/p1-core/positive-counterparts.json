@@ -1,0 +1,123 @@
+[
+  {
+    "id": "P-I05",
+    "expected": "ACCEPT",
+    "layer": "historical-integrity",
+    "invariant": "New entity revision with fresh ID may carry a different label",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/entity_revisions/-",
+        "value": {
+          "entity_id": "urn:kmm:example:p1:app",
+          "revision_id": "urn:kmm:example:p1:app-r3",
+          "type_id": "urn:kmm:example:p1:type-app",
+          "label": "Synthetic app relabeled"
+        }
+      }
+    ],
+    "context": "Fresh revision_id app-r3 does not collide with any existing revision-node ID; no existing reference rewiring needed."
+  },
+  {
+    "id": "P-I06",
+    "expected": "ACCEPT",
+    "layer": "historical-integrity",
+    "invariant": "New claim revision with fresh ID may assert a different known relation type",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/claim_revisions/-",
+        "value": {
+          "claim_id": "urn:kmm:example:p1:c1",
+          "revision_id": "urn:kmm:example:p1:c1-r3",
+          "subject_revision_id": "urn:kmm:example:p1:app-r1",
+          "relation_type_id": "urn:kmm:example:p1:does-not-expose",
+          "object_revision_id": "urn:kmm:example:p1:api-r1",
+          "evidence": [
+            {
+              "fragment_id": "urn:kmm:example:p1:ev-1",
+              "stance": "supports"
+            }
+          ]
+        }
+      }
+    ],
+    "context": "Fresh revision_id c1-r3; known relation type does-not-expose and existing target api-r1; no existing reference rewiring needed."
+  },
+  {
+    "id": "P-I07",
+    "expected": "ACCEPT",
+    "layer": "historical-integrity",
+    "invariant": "New claim revision with fresh ID may carry an expanded evidence association set",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/claim_revisions/-",
+        "value": {
+          "claim_id": "urn:kmm:example:p1:c1",
+          "revision_id": "urn:kmm:example:p1:c1-r4",
+          "subject_revision_id": "urn:kmm:example:p1:app-r1",
+          "relation_type_id": "urn:kmm:example:p1:exposes",
+          "object_revision_id": "urn:kmm:example:p1:api-r1",
+          "evidence": [
+            {
+              "fragment_id": "urn:kmm:example:p1:ev-1",
+              "stance": "supports"
+            },
+            {
+              "fragment_id": "urn:kmm:example:p1:ev-3",
+              "stance": "supports"
+            }
+          ]
+        }
+      }
+    ],
+    "context": "Fresh revision_id c1-r4; distinct existing fragment ev-3 added to the association set; no duplicate association; no existing reference rewiring needed."
+  },
+  {
+    "id": "P-I08",
+    "expected": "ACCEPT",
+    "layer": "historical-integrity",
+    "invariant": "New evidence fragment with fresh ID may carry a different locator bound",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/evidence_fragments/-",
+        "value": {
+          "fragment_id": "urn:kmm:example:p1:ev-4",
+          "source_revision_id": "urn:kmm:example:p1:source-a-r1",
+          "locator": {
+            "kind": "utf8-byte-range",
+            "start": 0,
+            "end": 28
+          }
+        }
+      }
+    ],
+    "context": "Fresh fragment_id ev-4; locator end=28 matches exact source-a-r1 UTF-8 length 28 including LF; no existing claim association rewiring needed."
+  },
+  {
+    "id": "P-I09",
+    "expected": "ACCEPT",
+    "layer": "original-resolution",
+    "invariant": "Locator end=28 resolves to exact source-a-r1 UTF-8 byte length including LF",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/evidence_fragments/-",
+        "value": {
+          "fragment_id": "urn:kmm:example:p1:ev-6",
+          "source_revision_id": "urn:kmm:example:p1:source-a-r1",
+          "locator": {
+            "kind": "utf8-byte-range",
+            "start": 0,
+            "end": 28
+          }
+        }
+      }
+    ],
+    "context": "source-a-r1 original UTF-8 bytes length 28, SHA 1349920fc35d0f3d7618d8de63ff9344036aa9c46ffb0c1fbcc2d6330f5f1de6; half-open [0,28) includes the trailing LF; exact expected fixture, not a len(raw) slice.",
+    "expected_excerpt": "Система exposes API.\n",
+    "original_sha256": "1349920fc35d0f3d7618d8de63ff9344036aa9c46ffb0c1fbcc2d6330f5f1de6"
+  }
+]
