@@ -1,0 +1,30 @@
+{
+  "release": "fixture-r1",
+  "symbols": [
+    {
+      "id": "996baef60503",
+      "kind": "class",
+      "meaning": "one synthetic entry",
+      "allocated_by": "alloc-a1",
+      "wire": "Entry",
+      "label": "Entry"
+    },
+    {
+      "id": "8d5510e20d27",
+      "kind": "slot",
+      "meaning": "classification attribute",
+      "allocated_by": "alloc-a2",
+      "wire": "kind",
+      "label": "Kind",
+      "presentation": "https://docs-a.example.invalid/field"
+    },
+    {
+      "id": "c29442df3b6b",
+      "kind": "enum-meaning",
+      "meaning": "combined synthetic state",
+      "allocated_by": "alloc-a3",
+      "wire": "active",
+      "label": "Combined state"
+    }
+  ]
+}

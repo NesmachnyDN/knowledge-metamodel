@@ -1,0 +1,48 @@
+{
+  "release": "fixture-r2",
+  "symbols": [
+    {
+      "id": "996baef60503",
+      "kind": "class",
+      "meaning": "one synthetic entry",
+      "allocated_by": "alloc-a1",
+      "wire": "Entry",
+      "label": "Entry"
+    },
+    {
+      "id": "8d5510e20d27",
+      "kind": "slot",
+      "meaning": "classification attribute",
+      "allocated_by": "alloc-a2",
+      "wire": "category",
+      "label": "Category",
+      "presentation": "https://docs-b.example.invalid/field"
+    },
+    {
+      "id": "c29442df3b6b",
+      "kind": "enum-meaning",
+      "meaning": "combined synthetic state",
+      "allocated_by": "alloc-a3",
+      "wire": "active",
+      "label": "Combined state",
+      "retired": true,
+      "successors": ["a18a92d65611", "2fd2409458cd"]
+    },
+    {
+      "id": "a18a92d65611",
+      "kind": "enum-meaning",
+      "meaning": "first distinct synthetic state",
+      "allocated_by": "decision-split-ab",
+      "wire": "stateA",
+      "label": "First state"
+    },
+    {
+      "id": "2fd2409458cd",
+      "kind": "enum-meaning",
+      "meaning": "second distinct synthetic state",
+      "allocated_by": "decision-split-ab",
+      "wire": "stateB",
+      "label": "Second state"
+    }
+  ]
+}
