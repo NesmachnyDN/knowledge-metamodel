@@ -66,20 +66,55 @@ def _manifest_failure(manifest: dict[str, Any]) -> str | None:
     return next((reason for found, wanted, reason in checks if found != wanted), None)
 
 
-def _contains_nonlocal_reference(schema: dict[str, Any]) -> bool:
-    pending: list[Any] = [schema]
+Compilation = Callable[[], bool | str]
+PrepareSchema = Callable[[dict[str, Any]], Compilation | str]
+ANNOTATIONS = {"description", "title", "version", "metamodel_version"}
+ENVELOPE = {"$id", "$schema", "$defs"}
+RESOURCE_BOUNDARIES = ENVELOPE | {"$anchor", "$recursiveAnchor", "$dynamicAnchor"}
+REFERENCE_KEYS = {"$ref", "$recursiveRef", "$dynamicRef"}
+LOCAL_DEFINITION = "#/$defs/"
+DEFINITION_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+ROOT_ASSERTIONS = {"type", "properties", "required", "additionalProperties"}
+
+
+def _reference_check(key: str, value: object, definitions: dict[str, Any]) -> str | None:
+    if not isinstance(value, str) or not value.startswith("#"):
+        return "NONLOCAL_SCHEMA_REFERENCE"
+    if key != "$ref" or not value.startswith(LOCAL_DEFINITION):
+        return "UNSUPPORTED_SCHEMA_REFERENCE"
+    name = value.removeprefix(LOCAL_DEFINITION)
+    if not DEFINITION_NAME.fullmatch(name):
+        return "UNSUPPORTED_SCHEMA_REFERENCE"
+    if not isinstance(definitions.get(name), dict):
+        return "UNRESOLVED_SCHEMA_REFERENCE"
+    return None
+
+
+def _reference_failure(schema: dict[str, Any], definitions: dict[str, Any]) -> str | None:
+    # Only the existing single-resource generator projection is supported.
+    pending = list(definitions.values()) + [
+        value for key, value in schema.items() if key not in ENVELOPE
+    ]
     while pending:
         item = pending.pop()
         if isinstance(item, list):
             pending.extend(item)
         elif isinstance(item, dict):
             for key, value in item.items():
-                if key in {"$ref", "$recursiveRef", "$dynamicRef"} and (
-                    not isinstance(value, str) or not value.startswith("#")
-                ):
-                    return True
+                if key in RESOURCE_BOUNDARIES:
+                    return "UNSUPPORTED_SCHEMA_RESOURCE"
+                if key in REFERENCE_KEYS:
+                    failure = _reference_check(key, value, definitions)
+                    if failure:
+                        return failure
                 pending.append(value)
-    return False
+    return None
+
+
+def _projection(value: dict[str, Any], metadata: set[str]) -> str:
+    fields = {key: member for key, member in value.items() if key not in metadata}
+    # Compare JSON types faithfully: Python equality conflates false and zero.
+    return json.dumps(fields, sort_keys=True, separators=(",", ":"))
 
 
 def _schema_failure(schema: dict[str, Any]) -> str | None:
@@ -87,22 +122,23 @@ def _schema_failure(schema: dict[str, Any]) -> str | None:
         return "SCHEMA_DIALECT_MISMATCH"
     if schema.get("$id") != CORE_RELEASE:
         return "SCHEMA_ID_MISMATCH"
-    if _contains_nonlocal_reference(schema):
-        return "NONLOCAL_SCHEMA_REFERENCE"
     definitions = schema.get("$defs")
-    root = definitions.get(ROOT) if isinstance(definitions, dict) else None
-    invariants = ("properties", "required", "type", "additionalProperties")
-    if not isinstance(root, dict) or any(
-        field not in schema or schema[field] != root.get(field) for field in invariants
+    if not isinstance(definitions, dict):
+        return "SCHEMA_ROOT_MISMATCH"
+    root = definitions.get(ROOT)
+    if (
+        not isinstance(root, dict)
+        or not ROOT_ASSERTIONS.issubset(root)
+        or _projection(schema, ANNOTATIONS | ENVELOPE) != _projection(root, ANNOTATIONS)
     ):
         return "SCHEMA_ROOT_MISMATCH"
-    return None
+    return _reference_failure(schema, definitions)
 
 
 def _admitted_member(
     package: Path,
     digest: str,
-    consume: Callable[[dict[str, Any]], bool],
+    prepare: PrepareSchema,
     observe: Callable[[str], None],
 ) -> str:
     observe("READ_MEMBER")
@@ -117,14 +153,20 @@ def _admitted_member(
     failure = _schema_failure(schema)
     if failure:
         return failure
+    validator = prepare(schema)
+    if isinstance(validator, str):
+        return validator
     observe("CONSUME_SCHEMA")
-    return "ACCEPT" if consume(schema) else "STRUCTURAL_REJECT"
+    result = validator()
+    if isinstance(result, str):
+        return result
+    return "ACCEPT" if result else "STRUCTURAL_REJECT"
 
 
 def verify(
     package: Path,
     trusted_manifest_sha256: str | None,
-    consume: Callable[[dict[str, Any]], bool],
+    prepare: PrepareSchema,
     observe: Callable[[str], None],
 ) -> str:
     """Authenticate neither owner nor semantics; enforce caller-supplied exact pins."""
@@ -141,4 +183,4 @@ def verify(
     failure = _manifest_failure(manifest)
     if failure:
         return failure
-    return _admitted_member(package, manifest["member"]["sha256"], consume, observe)
+    return _admitted_member(package, manifest["member"]["sha256"], prepare, observe)

@@ -1,0 +1,7 @@
+{
+  "18-extra-top-level-assertion": ["SCHEMA_ROOT_MISMATCH", 1, 0],
+  "19-extra-core-assertion": ["SCHEMA_ROOT_MISMATCH", 1, 0],
+  "20-verified-malformed-schema": ["SCHEMA_INVALID", 1, 0],
+  "21-unresolved-local-reference": ["UNRESOLVED_SCHEMA_REFERENCE", 1, 0],
+  "22-nested-resource-id": ["UNSUPPORTED_SCHEMA_RESOURCE", 1, 0]
+}

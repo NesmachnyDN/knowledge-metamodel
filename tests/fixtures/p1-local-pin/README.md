@@ -13,11 +13,13 @@ Required pins cover the synthetic identity and exact candidate release, JSON Sch
 explicit Core root, the declared single relative member and its digest, an empty runtime import
 closure and the structural-only validation layer. The build-time LinkML import is not a consumer
 runtime import. Unsupported layers and import closure fail closed rather than fall back to structure
-only. A local reference fragment may be resolved inside the verified member; external references
-are refused. Unknown compatibility is not compatibility, and integrity is not origin authentication.
+only. Only direct references to existing named definitions inside the verified member are admitted;
+external references and nested resource identities are refused. Unknown compatibility is not compatibility, and integrity is not origin authentication.
 
 The witness opens only its fixed relative member after admission, passes the same verified bytes to
-JSON decoding, and invokes the validator only after identity, dialect and root agree. Its filesystem
+JSON decoding, and invokes the validator only after identity, dialect and the complete generated root assertion projection agree. Only the known
+envelope and annotation keys are excluded from that comparison. The locked meta-schema
+check runs before payload consumption and reports a stable error for invalid schema. Its filesystem
 scope is a temporary synthetic package under caller control, not a general untrusted filesystem
 loader. No external lookup, public vocabulary, production integration, profile/graph/mapping
 verification, package publication, normative freeze, KAC/IAC acceptance, or release is claimed.
@@ -37,5 +39,7 @@ PYTHONPATH=. unshare -Urn "$work/py/bin/python" tests/test_p1_local_pin.py --loc
 The expected result is 17/17 outcomes in `expected.json`, including an admitted but structurally
 rejected payload and zero member-read or zero validator-consumption events where required. The
 positive uses actual existing schema bytes; the malformed controls use named synthetic variations only.
+Five supplemental schema controls reject well-pinned data for root assertion drift, invalid
+meta-schema shape, missing local definition, or a nested resource identity before payload consumption.
 
 The [P1.2 architect disposition](https://github.com/NesmachnyDN/knowledge-metamodel/pull/6#issuecomment-7557990122) keeps the candidate namespace and this proof provisional.
