@@ -1,0 +1,17 @@
+{
+  "valid": true,
+  "missing": false,
+  "datatype": false,
+  "enum": false,
+  "cardinality": false,
+  "duplicate-id": true,
+  "cross-kind": true,
+  "dangling": true,
+  "wrong-target": true,
+  "wrong-source": true,
+  "source-revision": true,
+  "missing-evidence": true,
+  "stale": true,
+  "unqualified": true,
+  "wrong-pin": false
+}

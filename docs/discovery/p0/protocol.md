@@ -1,17 +1,42 @@
 # P0 reproduction protocol (research only)
 
+Historical structural and mapping probes. The qualification semantics in these original inputs are superseded as a proposal by [remediation](remediation.md); do not use their stale/L3 checks as current qualification policy.
+
 Reproduce in a new disposable directory, not in a working Vault or product repo. Copy files from inputs to a directory named linkml, files from locks to the workspace root. No generated artifacts are checked in. The following snippets are actual exploratory commands/algorithms, not product tools. Running requires the pinned packages and Linux support for unshare -Urn. Install from public registries before network isolation. Use Python 3.12 and Node 22.
 
 ```bash
+set -euo pipefail
 uv venv --python 3.12 .venv
 uv pip sync --python .venv/bin/python --require-hashes requirements.lock
 npm ci --ignore-scripts --no-audit --no-fund
 uv pip check --python .venv/bin/python
 .venv/bin/linkml validate linkml/core.yaml linkml/architecture.yaml
-.venv/bin/gen-json-schema linkml/architecture.yaml > linkml/generated.schema.json
-.venv/bin/gen-typescript linkml/architecture.yaml > linkml/generated.ts
-.venv/bin/gen-python linkml/architecture.yaml > linkml/generated.py
-.venv/bin/gen-shacl linkml/architecture.yaml > linkml/generated.shacl.ttl
+# Structural artifact generation fails closed on nonzero exit or diagnostics.
+generate() {
+  local output="$1"
+  shift
+  if ! unshare -Urn "$@" > "$output.tmp" 2> "$output.stderr"; then
+    cat "$output.stderr" >&2
+    return 1
+  fi
+  if test -s "$output.stderr"; then
+    cat "$output.stderr" >&2
+    return 1
+  fi
+  mv "$output.tmp" "$output"
+}
+generate linkml/generated.schema.json .venv/bin/gen-json-schema linkml/architecture.yaml
+generate linkml/generated.again.json .venv/bin/gen-json-schema linkml/architecture.yaml
+# Diagnostic artifacts only: not published, even if exit zero.
+unshare -Urn .venv/bin/gen-typescript linkml/architecture.yaml > linkml/generated.ts 2> linkml/gen-typescript.log
+unshare -Urn .venv/bin/gen-python linkml/architecture.yaml > linkml/generated.py 2> linkml/gen-python.log
+unshare -Urn .venv/bin/gen-shacl linkml/architecture.yaml > linkml/generated.shacl.ttl 2> linkml/gen-shacl.log
+for log in linkml/gen-*.log; do
+  if test -s "$log"; then cat "$log" >&2; fi
+done
+# Review diagnostics and record known loss; no generated graph/type contract accepted.
+cmp linkml/generated.schema.json linkml/generated.again.json
+echo '509dd4258e6baaaf6ae534b630bf417a92bb5967bf62bca93b0e0dcdc7c094ac  linkml/generated.schema.json' | sha256sum -c -
 ```
 
 Dependency locks are a research snapshot, not accepted product dependencies. Generated artifacts are disposable. Check exit status of every command, and do not infer acceptance from generation. Save the code blocks in the last section as the indicated files in the disposable workspace; commands use their relative paths.
@@ -19,7 +44,7 @@ Dependency locks are a research snapshot, not accepted product dependencies. Gen
 ## Execute
 
 ```bash
-.venv/bin/python linkml/cases.py
+unshare -Urn .venv/bin/python linkml/cases.py
 unshare -Urn .venv/bin/python linkml/shacl-probe.py
 unshare -Urn node linkml/ajv-probe.cjs
 unshare -Urn .venv/bin/python - <<'PY'
@@ -30,9 +55,19 @@ p=pathlib.Path('linkml')
 raw=(p/'generated.schema.json').read_bytes()
 schema=json.loads(raw)
 v=validator_for(schema)(schema,registry=Registry())
-print('schema sha256',hashlib.sha256(raw).hexdigest())
-for name,r in json.loads((p/'cases-results.json').read_text()).items():
-    assert v.is_valid(json.loads((p/(name+'.json')).read_text()))==r['json_schema'],name
+assert hashlib.sha256(raw).hexdigest()=='509dd4258e6baaaf6ae534b630bf417a92bb5967bf62bca93b0e0dcdc7c094ac'
+assert schema['$schema'].rstrip('#')=='https://json-schema.org/draft/2019-09/schema'
+expected=json.loads((p/'expected-structural.json').read_text())
+assert len(expected)==15
+for name,outcome in expected.items():
+    assert v.is_valid(json.loads((p/(name+'.json')).read_text()))==outcome,name
+from referencing.exceptions import Unresolvable
+try:
+    validator_for(schema)({'$ref':'https://example.invalid/kmm-schema'},registry=Registry()).validate({})
+except Unresolvable:
+    pass
+else:
+    raise AssertionError('unresolved external reference accepted')
 print('PYTHON PARITY PASS')
 PY
 .venv/bin/python linkml/markdown-probe.py
@@ -92,13 +127,18 @@ cases={
 'cross-kind':lambda d:d['sources'][0].update(id='cap'),
 'dangling':lambda d:d['claims'][0].update(target='absent'),
 'wrong-target':lambda d:d['claims'][0].update(target='cap'),
+'wrong-source':lambda d:d['claims'][0].update(source='api'),
 'source-revision':lambda d:d['evidence'][0].update(source_revision='s2'),
 'missing-evidence':lambda d:d['claims'][0].update(evidence=['absent']),
 'stale':lambda d:d['assessments'][0].update(claim_revision='r0'),
 'unqualified':lambda d:d['assessments'][0].update(maturity='L3'),
 'wrong-pin':lambda d:d.update(profile_version='wrong'),
 }
+# Fixed oracle independent of both validators.
+expected=json.loads((p/'expected-structural.json').read_text())
+assert set(cases)==set(expected) and len(cases)==15
 schema=json.loads((p/'generated.schema.json').read_text())
+assert schema['$schema'].rstrip('#')=='https://json-schema.org/draft/2019-09/schema'
 v=validator_for(schema)(schema)
 print('generated dialect:',schema.get('$schema'))
 out={}
@@ -106,6 +146,10 @@ for name,mut in cases.items():
  d=copy.deepcopy(base);mut(d);f=p/(name+'.json');f.write_text(json.dumps(d))
  r=subprocess.run(['.venv/bin/linkml','validate','-s',str(p/'architecture.yaml'),'-C','Bundle',str(f)],capture_output=True,text=True)
  out[name]={'linkml_exit':r.returncode,'json_schema':v.is_valid(d),'diagnostics':(r.stdout+r.stderr).strip()[:600]}
+ assert r.returncode==int(not expected[name]),(name,r.stdout,r.stderr)
+ assert v.is_valid(d)==expected[name],name
+ assert ('No issues found' in r.stdout+r.stderr) if expected[name] else ('[ERROR]' in r.stdout+r.stderr),name
+ assert not any(x in r.stdout+r.stderr for x in ('Traceback','CRITICAL','WARNING')),name
  print(name,out[name],flush=True)
 (p/'cases-results.json').write_text(json.dumps(out,indent=2))
 ```
@@ -140,15 +184,18 @@ def project(d):
     return g,duplicate
 shapes=Graph().parse(p/'graph-shapes.ttl')
 results=json.loads((p/'cases-results.json').read_text())
+expected=json.loads((p/'expected-structural.json').read_text())
+assert set(results)==set(expected) and len(results)==15
 for name,r in results.items():
-    if not r['json_schema']: continue
+    assert r['json_schema']==expected[name]
+    if not expected[name]: continue
     g,dup=project(json.loads((p/(name+'.json')).read_text()))
     conforms,_,report=validate(g,shacl_graph=shapes,meta_shacl=True)
     (p/(name+'.shacl.txt')).write_text(report)
     print(name,'shacl=',bool(conforms),'preprojection_duplicate=',dup,flush=True)
     r['shacl']=bool(conforms);r['preprojection_duplicate']=dup
-    if name=='valid': assert conforms and not dup
-    else: assert not conforms or dup, name
+    assert dup==(name in {'duplicate-id','cross-kind'}),name
+    assert bool(conforms)==(name in {'valid','duplicate-id'}),name
 (p/'cases-results.json').write_text(json.dumps(results,indent=2))
 ```
 
@@ -165,12 +212,19 @@ const ajv = new Ajv2019({ strict: true, allErrors: true });
 ajv.addKeyword({ keyword: "metamodel_version", schemaType: "string" });
 ajv.addKeyword({ keyword: "version", schemaType: "string" });
 const valid = ajv.compile(schema);
+const expected = JSON.parse(fs.readFileSync("linkml/expected-structural.json"));
 const results = JSON.parse(fs.readFileSync("linkml/cases-results.json"));
-console.log("schema sha256", crypto.createHash("sha256").update(raw).digest("hex"));
-for (const [name, r] of Object.entries(results)) {
+assert.equal(Object.keys(expected).length, 15);
+assert.deepEqual(Object.keys(results).sort(), Object.keys(expected).sort());
+assert.equal(schema.$schema.replace(/#$/, ""), "https://json-schema.org/draft/2019-09/schema");
+assert.equal(
+  crypto.createHash("sha256").update(raw).digest("hex"),
+  "509dd4258e6baaaf6ae534b630bf417a92bb5967bf62bca93b0e0dcdc7c094ac",
+);
+for (const [name, outcome] of Object.entries(expected)) {
   const d = JSON.parse(fs.readFileSync("linkml/" + name + ".json"));
   const actual = valid(d);
-  assert.equal(actual, r.json_schema, name);
+  assert.equal(actual, outcome, name);
   console.log(name, actual);
 }
 ```

@@ -2,6 +2,10 @@
 
 Status: proposed, not released, not product implementation. Issue [#1](https://github.com/NesmachnyDN/knowledge-metamodel/issues/1). Base: 2ce0a8ae532bdef5ec172d6bc7883ac79a59d77d. KMM-01–06 / KAC-01–06. Profile DOCS_ONLY. All inputs are synthetic original Apache-2.0 research examples; no private artifacts, legacy code, or product dependencies.
 
+## Remediation status
+
+The original evidence below is historical. See [R1–R6 remediation](remediation.md) and [bounded reproduction](remediation-protocol.md) for updated fixed 15-case oracle, native RDF constraints, scoped qualification semantics, mapping/migration safety, local package manifests and independent license/advisory findings. Author evidence is not independent closure; ADR remains Proposed and phase HOLD.
+
 ## Decision evidence
 
 The common bundle has Application, Interface, Capability, typed exposes/supports claims, two evidence items with contradictory stances, a source revision, and separate coverage, confidence, freshness, maturity, lifecycle and review. Assessment revision equality to bundle revision and the L3 review marker are probe assumptions, not normative qualification policy.

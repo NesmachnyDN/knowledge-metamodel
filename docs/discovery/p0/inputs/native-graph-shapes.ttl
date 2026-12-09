@@ -1,0 +1,36 @@
+@prefix k: <urn:kmm:poc:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+# Supplemental constraints on the native LinkML RDF representation, not
+# the historical projection in graph-shapes.ttl. Structural checks precede these.
+k:NativeClaimShape a sh:NodeShape ;
+  sh:targetClass k:ArchitectureClaim ;
+  sh:property [
+    sh:path k:source ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:class k:ArchitectureEntity ;
+    sh:node [ sh:property [ sh:path k:kind ; sh:hasValue "Application" ] ]
+  ] ;
+  sh:property [ sh:path k:evidence ; sh:class k:Evidence ; sh:minCount 1 ] ;
+  sh:or (
+    [ sh:property [ sh:path k:relation ; sh:hasValue "exposes" ] ;
+      sh:property [ sh:path k:target ; sh:class k:ArchitectureEntity ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:node [ sh:property [ sh:path k:kind ; sh:hasValue "Interface" ] ] ] ]
+    [ sh:property [ sh:path k:relation ; sh:hasValue "supports" ] ;
+      sh:property [ sh:path k:target ; sh:class k:ArchitectureEntity ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:node [ sh:property [ sh:path k:kind ; sh:hasValue "Capability" ] ] ] ]
+  ) .
+k:NativeEvidenceShape a sh:NodeShape ;
+  sh:targetClass k:Evidence ;
+  sh:property [ sh:path k:source ; sh:class k:SourceRevision ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:sparql [
+    sh:message "Evidence must name its source revision" ;
+    sh:select """PREFIX k: <urn:kmm:poc:>
+      SELECT $this WHERE {
+        $this k:source ?s ; k:source_revision ?r .
+        FILTER NOT EXISTS { ?s k:revision ?r . }
+      }"""
+  ] .
+k:NativeAssessmentShape a sh:NodeShape ;
+  sh:targetClass k:Assessment ;
+  sh:property [ sh:path k:claim ; sh:class k:ArchitectureClaim ; sh:minCount 1 ; sh:maxCount 1 ] .
