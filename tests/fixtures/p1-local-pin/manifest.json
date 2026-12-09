@@ -1,0 +1,15 @@
+{
+  "status": "synthetic-research-only",
+  "contract": "test-only-v1",
+  "core_id": "urn:example:kmm:synthetic-pin-test:core",
+  "core_release": "urn:kmm:research:artifact:core:0.1.0-candidate.1",
+  "runtime_imports": [],
+  "required_layers": ["structure"],
+  "compatibility": "unknown-not-claimed",
+  "member": {
+    "path": "core.schema.json",
+    "sha256": "3d41e94334f6263bb82bcf31cc3f73a0f94d0549f5002b99c5fb47bd2920b28e",
+    "dialect": "https://json-schema.org/draft/2019-09/schema",
+    "root": "Core"
+  }
+}
