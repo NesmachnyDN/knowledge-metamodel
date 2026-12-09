@@ -16,3 +16,6 @@ for exact-pinned synthetic examples and read-only split preview checks.
 
 See the [non-normative P1.5 detached Core witness](../tests/fixtures/p1-detached-core/README.md)
 for independent offline consumers of identical provisional bytes.
+
+See the [non-normative P1.6 detached layered witness](../tests/fixtures/p1-layered-core/README.md)
+for ordered structure, preprojection, trusted history and original-resolution checks.
