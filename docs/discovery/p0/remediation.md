@@ -94,3 +94,5 @@ The author verdicts below concern discovery evidence only, not product acceptanc
 Cross-cutting P0 exit: author evidence, unchanged gates, make quick/accept and exact-HEAD GitHub-hosted CI; review rights disposition, no unqualified distribution; explicit owner approval of ADR-0001 and this contract, independent subject and technical review of final exact HEAD/base, explicit merge authorization, successful develop post-merge CI and Product Alignment Review. Only then P0 COMPLETE. No P1 implementation before formal phase close.
 
 Phase verdict **HOLD**. Author remediation is submitted for review, not independent closure of R1–R6. The unresolved product implementation, release and external gate boundaries are explicit, not marked as passed by declaration.
+
+Cross-project alignment: see [KMM–OKP integration contract](../../integration/okp-contract.md) and predeclared IAC oracle. Both P0 verdicts remain HOLD; IAC product execution is deferred only to its explicit milestone and actual artifact conformance is a prerequisite of OKP P2 semantic implementation.
