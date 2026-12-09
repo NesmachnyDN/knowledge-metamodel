@@ -1,0 +1,6 @@
+{
+  "supported": "0.1.0-candidate.1",
+  "unsupported": "0.1.0-unsupported.synthetic",
+  "typed_unsupported_status": "EMBEDDED_CORE_VERSION_UNSUPPORTED",
+  "legacy_exact_status": "ACCEPT_EXCERPT"
+}

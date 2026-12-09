@@ -1,0 +1,35 @@
+{
+  "profile_id": "urn:kmm:research:typed:profile:0.1.0-candidate.2",
+  "types": [
+    {
+      "type_id": "urn:kmm:example:p1:type-app"
+    },
+    {
+      "type_id": "urn:kmm:example:p1:type-interface"
+    }
+  ],
+  "properties": [
+    {
+      "property_id": "urn:kmm:example:p1:priority",
+      "owner_type_id": "urn:kmm:example:p1:type-app",
+      "scalar_kind": "integer"
+    },
+    {
+      "property_id": "urn:kmm:example:p1:capacity",
+      "owner_type_id": "urn:kmm:example:p1:type-app",
+      "scalar_kind": "integer"
+    }
+  ],
+  "relations": [
+    {
+      "relation_type_id": "urn:kmm:example:p1:exposes",
+      "domain_type_id": "urn:kmm:example:p1:type-app",
+      "range_type_id": "urn:kmm:example:p1:type-interface"
+    },
+    {
+      "relation_type_id": "urn:kmm:example:p1:does-not-expose",
+      "domain_type_id": "urn:kmm:example:p1:type-app",
+      "range_type_id": "urn:kmm:example:p1:type-interface"
+    }
+  ]
+}

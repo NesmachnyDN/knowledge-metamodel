@@ -1,0 +1,166 @@
+/** Public synthetic typed candidate only: no legacy routing or default profile. */
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
+import { graphFindings, preservesKnownHistory, resolveOriginal } from "./p1-core-integrity.mjs";
+
+const pin = (raw) => createHash("sha256").update(raw).digest("hex");
+const schemas = {
+  "typed-candidate": "151b2a83c33c20155b62b22bf190c00b638503037580064ddd3ce9a96112f1ec",
+  "synthetic-profile": "b322b445942c137b624b819f628d153f0baef67b94d21ca28326d6c124439aa3",
+};
+function compile(Ajv, name) {
+  const raw = readFileSync(
+    new URL("../model/p1-typed-core/" + name + ".schema.json", import.meta.url),
+  );
+  if (pin(raw) !== schemas[name]) throw Error("TYPED_SCHEMA_PIN_MISMATCH");
+  const schema = JSON.parse(raw);
+  if (schema.$schema !== "https://json-schema.org/draft/2019-09/schema")
+    throw Error("TYPED_SCHEMA_DIALECT_MISMATCH");
+  const ajv = new Ajv({ strict: true, allErrors: true, coerceTypes: false });
+  for (const keyword of ["version", "metamodel_version"])
+    ajv.addKeyword({ keyword, schemaType: "string" });
+  return ajv.compile(schema);
+}
+
+function declare(profile) {
+  const index = {};
+  for (const [group, field] of [
+    ["types", "type_id"],
+    ["properties", "property_id"],
+    ["relations", "relation_type_id"],
+  ]) {
+    const known = new Map();
+    for (const row of profile[group]) {
+      const id = row[field];
+      if (known.has(id))
+        return {
+          fault: isDeepStrictEqual(known.get(id), row) ? "PROFILE_DUPLICATE" : "PROFILE_CONFLICT",
+        };
+      known.set(id, row);
+    }
+    index[group] = known;
+  }
+  for (const row of index.properties.values())
+    if (!index.types.has(row.owner_type_id)) return { fault: "PROFILE_TYPE_REFERENCE" };
+  for (const row of index.relations.values())
+    if (!index.types.has(row.domain_type_id) || !index.types.has(row.range_type_id))
+      return { fault: "PROFILE_TYPE_REFERENCE" };
+  return index;
+}
+
+function propertiesByRevision(rows) {
+  const known = new Map();
+  for (const { entity_revision_id, property_id, integer_value } of rows) {
+    if (!known.has(entity_revision_id)) known.set(entity_revision_id, new Map());
+    const fields = known.get(entity_revision_id);
+    if (fields.has(property_id)) return null;
+    fields.set(property_id, integer_value);
+  }
+  return known;
+}
+
+function instanceFinding(candidate, definitions) {
+  const types = new Map(
+    candidate.bundle.entity_revisions.map(({ revision_id, type_id }) => [revision_id, type_id]),
+  );
+  for (const kind of types.values()) if (!definitions.types.has(kind)) return "TYPE_UNDECLARED";
+  for (const row of candidate.property_values) {
+    if (!types.has(row.entity_revision_id)) return "PROPERTY_ENTITY_MISSING";
+    const definition = definitions.properties.get(row.property_id);
+    if (!definition) return "PROPERTY_UNDECLARED";
+    if (definition.owner_type_id !== types.get(row.entity_revision_id))
+      return "PROPERTY_OWNER_TYPE";
+    if (definition.scalar_kind !== "integer" || !Number.isSafeInteger(row.integer_value))
+      return "PROPERTY_SCALAR_KIND";
+  }
+  for (const row of candidate.bundle.claim_revisions) {
+    const relation = definitions.relations.get(row.relation_type_id);
+    if (!relation) return "RELATION_UNDECLARED";
+    if (relation.domain_type_id !== types.get(row.subject_revision_id)) return "RELATION_DOMAIN";
+    if (relation.range_type_id !== types.get(row.object_revision_id)) return "RELATION_RANGE";
+  }
+  return null;
+}
+
+function preservesTypedSample(candidate, supplied, trustedPrior) {
+  // Compares only the known typed context, never derives typed history from legacy Core.
+  const accepted = new Set(trustedPrior.bundle.entity_revisions.map((row) => row.revision_id));
+  const prior = propertiesByRevision(trustedPrior.property_values);
+  if (!prior) throw Error("INVALID_TRUSTED_TYPED_HISTORY");
+  return candidate.bundle.entity_revisions.every(
+    ({ revision_id }) =>
+      !accepted.has(revision_id) ||
+      isDeepStrictEqual(
+        supplied.get(revision_id) ?? new Map(),
+        prior.get(revision_id) ?? new Map(),
+      ),
+  );
+}
+
+function verifyProfile(profileBytes, expectedProfilePin, validateProfile) {
+  if (
+    typeof expectedProfilePin !== "string" ||
+    expectedProfilePin.length !== 64 ||
+    !/^[a-f0-9]+$/.test(expectedProfilePin)
+  )
+    return { fault: "PROFILE_PIN_MISSING" };
+  if (!profileBytes) return { fault: "PROFILE_UNAVAILABLE" };
+  if (pin(profileBytes) !== expectedProfilePin) return { fault: "PROFILE_DIGEST_MISMATCH" };
+  let profile;
+  try {
+    profile = JSON.parse(profileBytes);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    return { fault: "PROFILE_STRUCTURE_REJECT" };
+  }
+  if (!validateProfile(profile)) return { fault: "PROFILE_STRUCTURE_REJECT" };
+  return { profile };
+}
+
+function unsupportedEmbeddedRelease(candidate, supported) {
+  const version = candidate?.bundle?.core_version;
+  return typeof version === "string" && version !== supported;
+}
+
+/** Only the provisioning operator configures trusted values; the returned inlet takes no trust claims. */
+export function configureSyntheticAdmission(Ajv, trusted) {
+  const expectedProfilePin = trusted.profilePin;
+  const profileBytes = trusted.profileBytes == null ? null : Buffer.from(trusted.profileBytes);
+  const prior = structuredClone(trusted.prior);
+  const originals = new Map([...trusted.originals].map(([id, raw]) => [id, Buffer.from(raw)]));
+  const validateCandidate = compile(Ajv, "typed-candidate");
+  const validateProfile = compile(Ajv, "synthetic-profile");
+  const supported = validateCandidate.schema.$defs.TypedEmbeddedCore.properties.core_version.const;
+  if (typeof supported !== "string") throw Error("TYPED_EMBEDDED_CORE_POLICY_MISSING");
+  return (candidate, fragmentId) => {
+    const finish = (status, excerpt = null) => ({ status, excerpt });
+    const { profile, fault } = verifyProfile(profileBytes, expectedProfilePin, validateProfile);
+    if (fault) return finish(fault);
+    const definitions = declare(profile);
+    if (definitions.fault) return finish(definitions.fault);
+    // Identify the incompatible embedded release before touching any evidence or graph input.
+    if (unsupportedEmbeddedRelease(candidate, supported))
+      return finish("EMBEDDED_CORE_VERSION_UNSUPPORTED");
+    if (!validateCandidate(candidate)) return finish("TYPED_STRUCTURE_REJECT");
+    const bundle = candidate.bundle;
+    if (graphFindings(bundle).length) return finish("CORE_GRAPH_REJECT");
+    const issue = instanceFinding(candidate, definitions);
+    if (issue) return finish(issue);
+    const values = propertiesByRevision(candidate.property_values);
+    if (!values) return finish("PROPERTY_VALUE_DUPLICATE");
+    if (!preservesKnownHistory(bundle, prior.bundle)) return finish("CORE_HISTORY_REJECT");
+    if (!preservesTypedSample(candidate, values, prior)) return finish("TYPED_HISTORY_REJECT");
+    const fragment = bundle.evidence_fragments.find((row) => row.fragment_id === fragmentId);
+    if (!fragment) return finish("FRAGMENT_UNAVAILABLE");
+    const result = resolveOriginal(bundle, originals, fragment);
+    if (result.status === "UNAVAILABLE") return finish("HISTORY_VALID_NO_EXCERPT");
+    if (result.status === "REJECT") return finish("CORE_ORIGINAL_REJECT");
+    return {
+      ...finish("ACCEPT_EXCERPT", result.excerpt),
+      profileId: profile.profile_id,
+      profileSha256: expectedProfilePin,
+      typedSchemaSha256: schemas["typed-candidate"],
+    };
+  };
+}

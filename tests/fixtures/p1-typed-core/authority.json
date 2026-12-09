@@ -1,0 +1,17 @@
+{
+  "profile": {
+    "base": "27450ad8aceb64f90bcb3e4032b2bbbe0b3ed61d6382ee2166ff18d8f39e0242",
+    "extension": "5e19c3df7e947fbb497f6ae94ce34ab3f2810fa0a76cc476fb3295694eb6bf26",
+    "duplicate": "18e3d929ec5cf56ced9b8656158eb7d4dcf31c5af06c28766a41a8e90598071b",
+    "conflict": "6c6886a8d6ceba94c5ef9130bd9846bac3cf2d34708d275d962ccf8d4e0683be"
+  },
+  "prior_core": "7cda152a99f520b3b0f7d848d8a343eed6d171537c64befd8ef378cdfb109e9f",
+  "originals": "51cb96fc4dd9c0ff28fa98c4114a24d999823c412a8147ca7d4e6eb31734e6ed",
+  "typed_history": [
+    {
+      "entity_revision_id": "urn:kmm:example:p1:app-r1",
+      "property_id": "urn:kmm:example:p1:priority",
+      "integer_value": 3
+    }
+  ]
+}
