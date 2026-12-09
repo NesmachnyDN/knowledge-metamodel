@@ -28,3 +28,6 @@ for one offline local assembly and admission entry.
 
 See the [optional native Core graph handoff](../tests/fixtures/p1-native-core/README.md)
 for exact admission and native RDF representation checks on the same local sample.
+
+See the [synthetic typed Core candidate](p1-typed-core/README.md) for the separate
+typed root and independently pinned synthetic declarations.

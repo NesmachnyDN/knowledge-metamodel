@@ -1,0 +1,371 @@
+{
+  "$defs": {
+    "ClaimRevision": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "claim_id": {
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceAssociation"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "object_revision_id": {
+          "type": "string"
+        },
+        "relation_type_id": {
+          "type": "string"
+        },
+        "revision_id": {
+          "type": "string"
+        },
+        "subject_revision_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "claim_id",
+        "revision_id",
+        "subject_revision_id",
+        "relation_type_id",
+        "object_revision_id",
+        "evidence"
+      ],
+      "title": "ClaimRevision",
+      "type": "object"
+    },
+    "Core": {
+      "additionalProperties": false,
+      "description": "Closed root container; scalar pinned IDs only; no dereference, global uniqueness, history, or resolution claimed.",
+      "properties": {
+        "claim_revisions": {
+          "items": {
+            "$ref": "#/$defs/ClaimRevision"
+          },
+          "type": "array"
+        },
+        "core_version": {
+          "type": "string"
+        },
+        "entity_revisions": {
+          "items": {
+            "$ref": "#/$defs/EntityRevision"
+          },
+          "type": "array"
+        },
+        "evidence_fragments": {
+          "items": {
+            "$ref": "#/$defs/EvidenceFragment"
+          },
+          "type": "array"
+        },
+        "source_revisions": {
+          "items": {
+            "$ref": "#/$defs/SourceRevision"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "core_version",
+        "entity_revisions",
+        "source_revisions",
+        "evidence_fragments",
+        "claim_revisions"
+      ],
+      "title": "Core",
+      "type": "object"
+    },
+    "EntityRevision": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "entity_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "revision_id": {
+          "type": "string"
+        },
+        "type_id": {
+          "type": "string"
+        }
+      },
+      "required": ["entity_id", "revision_id", "type_id", "label"],
+      "title": "EntityRevision",
+      "type": "object"
+    },
+    "EvidenceAssociation": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "fragment_id": {
+          "type": "string"
+        },
+        "stance": {
+          "$ref": "#/$defs/Stance"
+        }
+      },
+      "required": ["fragment_id", "stance"],
+      "title": "EvidenceAssociation",
+      "type": "object"
+    },
+    "EvidenceFragment": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "fragment_id": {
+          "type": "string"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "source_revision_id": {
+          "type": "string"
+        }
+      },
+      "required": ["fragment_id", "source_revision_id", "locator"],
+      "title": "EvidenceFragment",
+      "type": "object"
+    },
+    "Locator": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "end": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "kind": {
+          "$ref": "#/$defs/LocatorKind"
+        },
+        "start": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": ["kind", "start", "end"],
+      "title": "Locator",
+      "type": "object"
+    },
+    "LocatorKind": {
+      "description": "",
+      "enum": ["utf8-byte-range"],
+      "title": "LocatorKind",
+      "type": "string"
+    },
+    "PropertyDeclaration": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "owner_type_id": {
+          "pattern": ".+",
+          "type": "string"
+        },
+        "property_id": {
+          "pattern": ".+",
+          "type": "string"
+        },
+        "scalar_kind": {
+          "$ref": "#/$defs/SupportedScalarKind"
+        }
+      },
+      "required": ["property_id", "owner_type_id", "scalar_kind"],
+      "title": "PropertyDeclaration",
+      "type": "object"
+    },
+    "RelationDeclaration": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "domain_type_id": {
+          "pattern": ".+",
+          "type": "string"
+        },
+        "range_type_id": {
+          "pattern": ".+",
+          "type": "string"
+        },
+        "relation_type_id": {
+          "pattern": ".+",
+          "type": "string"
+        }
+      },
+      "required": ["relation_type_id", "domain_type_id", "range_type_id"],
+      "title": "RelationDeclaration",
+      "type": "object"
+    },
+    "SourceRevision": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "revision_id": {
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])",
+          "type": "string"
+        },
+        "source_id": {
+          "type": "string"
+        }
+      },
+      "required": ["source_id", "revision_id"],
+      "title": "SourceRevision",
+      "type": "object"
+    },
+    "Stance": {
+      "description": "",
+      "enum": ["supports", "contradicts"],
+      "title": "Stance",
+      "type": "string"
+    },
+    "SupportedScalarKind": {
+      "description": "",
+      "enum": ["integer"],
+      "title": "SupportedScalarKind",
+      "type": "string"
+    },
+    "SyntheticTypedProfile": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "profile_id": {
+          "pattern": ".+",
+          "type": "string"
+        },
+        "properties": {
+          "items": {
+            "$ref": "#/$defs/PropertyDeclaration"
+          },
+          "type": "array"
+        },
+        "relations": {
+          "items": {
+            "$ref": "#/$defs/RelationDeclaration"
+          },
+          "type": "array"
+        },
+        "types": {
+          "items": {
+            "$ref": "#/$defs/TypeDeclaration"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["profile_id", "types", "properties", "relations"],
+      "title": "SyntheticTypedProfile",
+      "type": "object"
+    },
+    "TypeDeclaration": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "type_id": {
+          "pattern": ".+",
+          "type": "string"
+        }
+      },
+      "required": ["type_id"],
+      "title": "TypeDeclaration",
+      "type": "object"
+    },
+    "TypedCandidateId": {
+      "description": "",
+      "enum": ["urn:kmm:research:typed:candidate:0.1.0-typed-candidate.1"],
+      "title": "TypedCandidateId",
+      "type": "string"
+    },
+    "TypedCandidateVersion": {
+      "description": "",
+      "enum": ["0.1.0-typed-candidate.1"],
+      "title": "TypedCandidateVersion",
+      "type": "string"
+    },
+    "TypedCoreCandidate": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "bundle": {
+          "$ref": "#/$defs/Core"
+        },
+        "candidate_id": {
+          "$ref": "#/$defs/TypedCandidateId"
+        },
+        "candidate_version": {
+          "$ref": "#/$defs/TypedCandidateVersion"
+        },
+        "property_values": {
+          "items": {
+            "$ref": "#/$defs/TypedPropertyValue"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["candidate_id", "candidate_version", "bundle", "property_values"],
+      "title": "TypedCoreCandidate",
+      "type": "object"
+    },
+    "TypedPropertyValue": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "entity_revision_id": {
+          "pattern": ".+",
+          "type": "string"
+        },
+        "integer_value": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "property_id": {
+          "pattern": ".+",
+          "type": "string"
+        }
+      },
+      "required": ["entity_revision_id", "property_id", "integer_value"],
+      "title": "TypedPropertyValue",
+      "type": "object"
+    }
+  },
+  "$id": "urn:kmm:research:typed:linkml:0.1.0-typed-candidate.1",
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "additionalProperties": false,
+  "description": "",
+  "metamodel_version": "1.12.0",
+  "properties": {
+    "profile_id": {
+      "pattern": ".+",
+      "type": "string"
+    },
+    "properties": {
+      "items": {
+        "$ref": "#/$defs/PropertyDeclaration"
+      },
+      "type": "array"
+    },
+    "relations": {
+      "items": {
+        "$ref": "#/$defs/RelationDeclaration"
+      },
+      "type": "array"
+    },
+    "types": {
+      "items": {
+        "$ref": "#/$defs/TypeDeclaration"
+      },
+      "type": "array"
+    }
+  },
+  "required": ["profile_id", "types", "properties", "relations"],
+  "title": "kmm_p1_typed_core_candidate",
+  "type": "object",
+  "version": "0.1.0-typed-candidate.1"
+}
