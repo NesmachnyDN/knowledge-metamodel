@@ -1,0 +1,19 @@
+{
+  "01-exact": ["ACCEPT", 1, 1],
+  "02-missing-trusted-manifest-digest": ["MISSING_TRUST_PIN", 0, 0],
+  "03-manifest-digest-mismatch": ["MANIFEST_DIGEST_MISMATCH", 0, 0],
+  "04-missing-member-digest": ["MISSING_MEMBER_PIN", 0, 0],
+  "05-wrong-core-identity": ["UNSUPPORTED_CORE_IDENTITY", 0, 0],
+  "06-wrong-core-release": ["UNSUPPORTED_CORE_RELEASE", 0, 0],
+  "07-unsupported-dialect": ["UNSUPPORTED_DIALECT", 0, 0],
+  "08-unsupported-root": ["UNSUPPORTED_ROOT", 0, 0],
+  "09-unsupported-import": ["UNSUPPORTED_IMPORT_CLOSURE", 0, 0],
+  "10-absent-member": ["MEMBER_UNAVAILABLE", 1, 0],
+  "11-member-digest-mismatch": ["MEMBER_DIGEST_MISMATCH", 1, 0],
+  "12-schema-declared-dialect-mismatch": ["SCHEMA_DIALECT_MISMATCH", 1, 0],
+  "13-schema-declared-identity-mismatch": ["SCHEMA_ID_MISMATCH", 1, 0],
+  "14-external-ref": ["NONLOCAL_SCHEMA_REFERENCE", 1, 0],
+  "15-wrong-relative-member-path": ["UNSUPPORTED_MEMBER_PATH", 0, 0],
+  "16-exact-pins-invalid-fixture": ["STRUCTURAL_REJECT", 1, 1],
+  "17-required-graph-layer-unavailable": ["UNSUPPORTED_VALIDATION_LAYERS", 0, 0]
+}
