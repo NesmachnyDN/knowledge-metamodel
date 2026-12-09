@@ -1,0 +1,110 @@
+{
+  "core_version": "0.1.0-candidate.1",
+  "entity_revisions": [
+    {
+      "entity_id": "urn:kmm:example:p1:app",
+      "revision_id": "urn:kmm:example:p1:app-r1",
+      "type_id": "urn:kmm:example:p1:type-app",
+      "label": "Synthetic app"
+    },
+    {
+      "entity_id": "urn:kmm:example:p1:app",
+      "revision_id": "urn:kmm:example:p1:app-r2",
+      "type_id": "urn:kmm:example:p1:type-app",
+      "label": "Synthetic app updated"
+    },
+    {
+      "entity_id": "urn:kmm:example:p1:api",
+      "revision_id": "urn:kmm:example:p1:api-r1",
+      "type_id": "urn:kmm:example:p1:type-interface",
+      "label": "Synthetic API"
+    }
+  ],
+  "source_revisions": [
+    {
+      "source_id": "urn:kmm:example:p1:source-a",
+      "revision_id": "urn:kmm:example:p1:source-a-r1",
+      "sha256": "1349920fc35d0f3d7618d8de63ff9344036aa9c46ffb0c1fbcc2d6330f5f1de6"
+    },
+    {
+      "source_id": "urn:kmm:example:p1:source-a",
+      "revision_id": "urn:kmm:example:p1:source-a-r2",
+      "sha256": "8d0a7d31783447ae87257613045b394ae612a9dc11f256e9b00501665460627e"
+    },
+    {
+      "source_id": "urn:kmm:example:p1:source-b",
+      "revision_id": "urn:kmm:example:p1:source-b-r1",
+      "sha256": "1349920fc35d0f3d7618d8de63ff9344036aa9c46ffb0c1fbcc2d6330f5f1de6"
+    }
+  ],
+  "evidence_fragments": [
+    {
+      "fragment_id": "urn:kmm:example:p1:ev-1",
+      "source_revision_id": "urn:kmm:example:p1:source-a-r1",
+      "locator": {
+        "kind": "utf8-byte-range",
+        "start": 0,
+        "end": 27
+      }
+    },
+    {
+      "fragment_id": "urn:kmm:example:p1:ev-2",
+      "source_revision_id": "urn:kmm:example:p1:source-a-r2",
+      "locator": {
+        "kind": "utf8-byte-range",
+        "start": 0,
+        "end": 37
+      }
+    },
+    {
+      "fragment_id": "urn:kmm:example:p1:ev-3",
+      "source_revision_id": "urn:kmm:example:p1:source-b-r1",
+      "locator": {
+        "kind": "utf8-byte-range",
+        "start": 0,
+        "end": 27
+      }
+    }
+  ],
+  "claim_revisions": [
+    {
+      "claim_id": "urn:kmm:example:p1:c1",
+      "revision_id": "urn:kmm:example:p1:c1-r1",
+      "subject_revision_id": "urn:kmm:example:p1:app-r1",
+      "relation_type_id": "urn:kmm:example:p1:exposes",
+      "object_revision_id": "urn:kmm:example:p1:api-r1",
+      "evidence": [
+        {
+          "fragment_id": "urn:kmm:example:p1:ev-1",
+          "stance": "supports"
+        }
+      ]
+    },
+    {
+      "claim_id": "urn:kmm:example:p1:c1",
+      "revision_id": "urn:kmm:example:p1:c1-r2",
+      "subject_revision_id": "urn:kmm:example:p1:app-r2",
+      "relation_type_id": "urn:kmm:example:p1:exposes",
+      "object_revision_id": "urn:kmm:example:p1:api-r1",
+      "evidence": [
+        {
+          "fragment_id": "urn:kmm:example:p1:ev-2",
+          "stance": "contradicts"
+        }
+      ]
+    },
+    {
+      "claim_id": "urn:kmm:example:p1:c2",
+      "revision_id": "urn:kmm:example:p1:c2-r1",
+      "subject_revision_id": "urn:kmm:example:p1:app-r2",
+      "relation_type_id": "urn:kmm:example:p1:does-not-expose",
+      "object_revision_id": "urn:kmm:example:p1:api-r1",
+      "evidence": [
+        {
+          "fragment_id": "urn:kmm:example:p1:ev-2",
+          "stance": "supports"
+        }
+      ]
+    }
+  ]
+}

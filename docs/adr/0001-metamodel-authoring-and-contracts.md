@@ -1,6 +1,6 @@
 # ADR-0001 — Authoring, validation and portable contracts
 
-Status: Proposed (P0; not accepted). Issue [#1](https://github.com/NesmachnyDN/knowledge-metamodel/issues/1). Evidence: [P0 comparative research](../discovery/p0/README.md), [R1–R6 remediation and proposed KAC-01–06 contract](../discovery/p0/remediation.md).
+Status: Accepted (P0 complete). [Owner decision D-01–D-11](https://github.com/NesmachnyDN/knowledge-metamodel/pull/2#issuecomment-7538478726); [post-merge alignment and CI](https://github.com/NesmachnyDN/knowledge-metamodel/pull/2#issuecomment-7538520927). The proposal wording below preserves the reviewed P0 decision basis; actual model/package conformance remains due. Issue [#1](https://github.com/NesmachnyDN/knowledge-metamodel/issues/1). Evidence: [P0 comparative research](../discovery/p0/README.md), [R1–R6 remediation and proposed KAC-01–06 contract](../discovery/p0/remediation.md).
 
 ## Context and decision proposal
 
