@@ -61,10 +61,21 @@ function installCarrier(workspace) {
   assert.equal(hash(manifest), "6fe4f3aabcbee66e6c86607c4ca25618850ca649eaa84505350bc0c1f46044ae");
   writeFileSync(join(carrier, "manifest.json"), manifest);
   writeFileSync(join(carrier, "core.schema.json"), schema);
-  return hash(manifest);
 }
 
-function caseWriter(workspace, manifestPin, knownHandler, priorBytes) {
+function deliveredBytes(bytes, changed) {
+  return changed ? Buffer.concat([bytes, Buffer.from("\n")]) : bytes;
+}
+
+function installAuthority(workspace) {
+  const trust = join(workspace, "authority");
+  mkdirSync(trust);
+  const known = readFileSync(join(here, "fixtures/p1-layered-core/authority-pins.json"));
+  // This frozen table is installed independently of all caller/context variations.
+  writeFileSync(join(trust, "pins.json"), known);
+}
+
+function caseWriter(workspace, knownHandler, priorBytes) {
   return (name, payload, fragment = 0, options = {}) => {
     const home = join(workspace, "cases", name);
     const context = join(home, "context");
@@ -78,17 +89,32 @@ function caseWriter(workspace, manifestPin, knownHandler, priorBytes) {
         : knownHandler;
       writeFileSync(join(outsideCarrier, "p1-core-integrity.mjs"), source);
     }
-    const history = options.prior ?? priorBytes;
-    const originals = encode(options.originals ?? initialOriginals);
+    const history = deliveredBytes(options.prior ?? priorBytes, options.changeHistory);
+    const originals = deliveredBytes(
+      encode(options.originals ?? initialOriginals),
+      options.changeOriginals,
+    );
     if (!options.noHistory) writeFileSync(join(context, "history.json"), history);
     if (!options.noOriginals) writeFileSync(join(context, "originals.json"), originals);
-    const authority = {
-      manifest_sha256: manifestPin,
-      handler_sha256: options.badHandlerAuthority ? "0".repeat(64) : handlerPin,
-      history_sha256: options.badHistory ? "0".repeat(64) : hash(history),
-      originals_sha256: options.badOriginals ? "0".repeat(64) : hash(originals),
-    };
-    writeFileSync(join(home, "request.json"), encode({ authority, payload, fragment }));
+    const request = { payload, fragment };
+    if (options.callerAuthority) {
+      // Benign input controls: the runner must ignore these caller-supplied values.
+      const claimsMatchDeliveredBytes = options.changeHistory || options.changeOriginals;
+      request.authority = claimsMatchDeliveredBytes
+        ? {
+            manifest_sha256: "6fe4f3aabcbee66e6c86607c4ca25618850ca649eaa84505350bc0c1f46044ae",
+            handler_sha256: handlerPin,
+            history_sha256: hash(history),
+            originals_sha256: hash(originals),
+          }
+        : {
+            manifest_sha256: "0".repeat(64),
+            handler_sha256: "0".repeat(64),
+            history_sha256: "0".repeat(64),
+            originals_sha256: "0".repeat(64),
+          };
+    }
+    writeFileSync(join(home, "request.json"), encode(request));
   };
 }
 
@@ -120,11 +146,14 @@ function stageVectors(stage) {
   const guards = {
     "handler-unavailable": { noHandler: true },
     "handler-mismatch": { changedHandler: true },
-    "handler-authority-mismatch": { badHandlerAuthority: true },
+    "handler-authority-mismatch": {},
     "history-unavailable": { noHistory: true },
-    "history-mismatch": { badHistory: true },
+    "history-mismatch": {},
     "original-context-unavailable": { noOriginals: true },
-    "original-context-mismatch": { badOriginals: true },
+    "original-context-mismatch": {},
+    "caller-authority-ignored": { callerAuthority: true },
+    "caller-history-pin-ignored": { callerAuthority: true, changeHistory: true },
+    "caller-original-pin-ignored": { callerAuthority: true, changeOriginals: true },
   };
   for (const [id, options] of Object.entries(guards)) stage(id, baseline, 0, options);
 }
@@ -146,13 +175,24 @@ function audit(dir, freeze = false) {
 function main(nodeLock) {
   const workspace = mkdtempSync(join(tmpdir(), "kmm-layered-core-"));
   try {
-    const expected = JSON.parse(readFileSync(join(here, "fixtures/p1-layered-core/expected.json")));
-    assert.equal(hash(encode(expected)), expectedPin);
+    const inherited = JSON.parse(
+      readFileSync(join(here, "fixtures/p1-layered-core/expected.json")),
+    );
+    assert.equal(hash(encode(inherited)), expectedPin);
+    const controls = readFileSync(
+      join(here, "fixtures/p1-layered-core/authority-regressions.json"),
+    );
+    assert.equal(
+      hash(controls),
+      "7bddffea8f27bdbf143f1896c54dc6c8733e196b3165451cda2ca0efd1997f8c",
+    );
+    const expected = { ...inherited, ...JSON.parse(controls) };
     const knownHandler = readFileSync(join(root, "tools/p1-core-integrity.mjs"));
     assert.equal(hash(knownHandler), handlerPin);
     const priorBytes = readFileSync(join(here, "fixtures/p1-core/candidate-positive.json"));
-    const manifestPin = installCarrier(workspace);
-    stageVectors(caseWriter(workspace, manifestPin, knownHandler, priorBytes));
+    installAuthority(workspace);
+    installCarrier(workspace);
+    stageVectors(caseWriter(workspace, knownHandler, priorBytes));
     assert.deepEqual(readdirSync(join(workspace, "cases")).sort(), Object.keys(expected).sort());
     assert.deepEqual(readdirSync(join(workspace, "carrier")).sort(), [
       "core.schema.json",
@@ -169,7 +209,9 @@ function main(nodeLock) {
     );
     assert.deepEqual(results, expected);
     assert.deepEqual(audit(workspace), before);
-    console.log("38/38 exact outcome/layer-call/excerpt traces; input SHA inventory unchanged");
+    console.log("38/38 inherited traces and 3/3 authority controls; input SHA inventory unchanged");
+    console.log("Caller history pin", results["caller-history-pin-ignored"]);
+    console.log("Caller original pin", results["caller-original-pin-ignored"]);
     console.log("I03", results.I03, "first observation", results["I03-first-observation"]);
     console.log("I04", results.I04);
   } finally {

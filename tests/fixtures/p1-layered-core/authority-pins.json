@@ -1,0 +1,71 @@
+{
+  "cases": [
+    "G01",
+    "G02",
+    "G03",
+    "G04",
+    "G05",
+    "G06",
+    "G07",
+    "I01",
+    "I02",
+    "I03",
+    "I03-first-observation",
+    "I04",
+    "I05",
+    "I06",
+    "I07",
+    "I08",
+    "I09",
+    "P-I05",
+    "P-I06",
+    "P-I07",
+    "P-I08",
+    "P-I09",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "caller-authority-ignored",
+    "caller-history-pin-ignored",
+    "caller-original-pin-ignored",
+    "handler-authority-mismatch",
+    "handler-mismatch",
+    "handler-unavailable",
+    "history-mismatch",
+    "history-unavailable",
+    "original-context-mismatch",
+    "original-context-unavailable",
+    "positive"
+  ],
+  "default": {
+    "handler_sha256": "c2a99bea4f0fe4052211730aa4f1c81e3613f2a7a683bd17f74a658784fbb144",
+    "history_sha256": "7cda152a99f520b3b0f7d848d8a343eed6d171537c64befd8ef378cdfb109e9f",
+    "manifest_sha256": "6fe4f3aabcbee66e6c86607c4ca25618850ca649eaa84505350bc0c1f46044ae",
+    "originals_sha256": "2a81ac1158391af2133b04df42c07681e320051112e9df659902d75982e7a9df"
+  },
+  "overrides": {
+    "I02": {
+      "originals_sha256": "7a8c9ff603d71280e8bfb8e2e6013fb520c078539b6dd6ea579390d795877671"
+    },
+    "I03-first-observation": {
+      "history_sha256": "c0266e7fbad5e556fcb2cea088b9128585d91a01ab16bf3c1dd002b736881cb5"
+    },
+    "I04": {
+      "originals_sha256": "d802d6b61a394bb53384ffdd68b61fbb68cd5d7c346338ffb9818d56af739ea7"
+    },
+    "handler-authority-mismatch": {
+      "handler_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "history-mismatch": {
+      "history_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "original-context-mismatch": {
+      "originals_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}

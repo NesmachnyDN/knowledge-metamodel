@@ -11,6 +11,7 @@ assert.equal(deps("ajv/package.json").version, "8.20.0");
 const Ajv = deps("ajv/dist/2019").default;
 const layers = ["structure", "preprojection-integrity", "known-history", "original-resolution"];
 const handlerPin = "c2a99bea4f0fe4052211730aa4f1c81e3613f2a7a683bd17f74a658784fbb144";
+const authorityFixturePin = "3ba5a885de2f5f49501c2956cc9aa54317b6af859490d6ebfc4131eb9c8a426f";
 const corePin = "3d41e94334f6263bb82bcf31cc3f73a0f94d0549f5002b99c5fb47bd2920b28e";
 const dialect = "https://json-schema.org/draft/2019-09/schema";
 const release = "urn:kmm:research:artifact:core:0.1.0-candidate.1";
@@ -124,8 +125,9 @@ function historyAndOriginal(home, candidate, authority, position, handler, calls
   return finish(code, "VALID");
 }
 
-async function run(home) {
-  const { authority, payload, fragment } = JSON.parse(readFileSync(join(home, "request.json")));
+async function run(home, authority) {
+  // Requests select only synthetic payload and fragment. Any asserted authority is ignored.
+  const { payload, fragment } = JSON.parse(readFileSync(join(home, "request.json")));
   const calls = [0, 0, 0, 0];
   const untouched = structuredClone(payload);
   const finish = (status, history = null, excerpt = null, graph = null) => {
@@ -145,10 +147,20 @@ async function run(home) {
 
 (async () => {
   const cases = join(__dirname, "cases");
+  const table = readExact(
+    join(__dirname, "authority", "pins.json"),
+    authorityFixturePin,
+    "AUTHORITY_FIXTURE_UNAVAILABLE",
+    "AUTHORITY_FIXTURE_DIGEST_MISMATCH",
+  );
+  if (table.error) throw Error(table.error);
+  const trusted = immutable(JSON.parse(table.bytes));
   const measured = {};
   for (const entry of readdirSync(cases, { withFileTypes: true })) {
     assert(entry.isDirectory() && /^[A-Za-z0-9-]+$/.test(entry.name));
-    measured[entry.name] = await run(join(cases, entry.name));
+    assert(trusted.cases.includes(entry.name), "Not an admitted local test case");
+    const override = trusted.overrides[entry.name] ?? {};
+    measured[entry.name] = await run(join(cases, entry.name), { ...trusted.default, ...override });
   }
   console.log(JSON.stringify(measured));
 })().catch((error) => {
