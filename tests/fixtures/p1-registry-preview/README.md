@@ -15,7 +15,10 @@ presentation URLs are never opened. The token spelling is not an identifier form
 The current witness tests:
 
 - Unique IDs across kinds, immutable kind/meaning/allocation bindings, preservation of earlier
-  IDs and no resurrection of retired IDs. Metadata-only changes do not replace identity.
+  IDs and no resurrection of retired IDs. In this adjacent-snapshot witness a new ID must
+  first appear active, not as preexisting history. Every retained tombstone references two or
+  more distinct, existing, same-kind successors in its own snapshot; a historical successor
+  may itself retire later by a valid split. Metadata-only changes do not replace identity.
 - Exact, directional source and target SHA-256 pins independently bound to original record bytes.
   Reversing snapshots or changing original bytes fails before preview.
 - An omitted choice and a nonmember choice are rejected, with no default successor. Only an explicit
@@ -32,7 +35,8 @@ unshare -Urn .venv/bin/python -m unittest discover -s tests -p test_p1_registry_
 The same tests run in unchanged `make accept`. `pins.json` stands in for independent trusted
 pin material for these files; a digest is not an approval, signature or permission. The selection
 record and decision ID are synthetic witnesses, not enforcement of a live governance service.
-This does not apply or publish a migration, infer semantic equivalence, define an actual registry
+The witness does not import historical snapshots or infer their unobserved lineage. It does
+not apply or publish a migration, infer semantic equivalence, define an actual registry
 contract, advance IAC/KAC acceptance, select normative IDs or release anything.
 
 [disposition]: https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/7#issuecomment-7560036560

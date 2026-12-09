@@ -2,7 +2,7 @@
 
 import json
 import unittest
-from dataclasses import replace
+from dataclasses import asdict, replace
 from hashlib import sha256
 from pathlib import Path
 
@@ -140,6 +140,69 @@ class RegistryPreviewTest(unittest.TestCase):
             )
             self.assertEqual(failed.status, "MISSING_PROVENANCE")
             self.assertIsNone(failed.proposal)
+
+    def test_new_tombstone_cannot_hide_behind_valid_foreground_split(self) -> None:
+        row = self.target.symbols[-1]
+        cases = (
+            ("missing-one", "missing-two"),
+            (self.target.symbols[-2].id, row.id),
+        )
+        for successors in cases:
+            with self.subTest(successors=successors):
+                fabricated = replace(
+                    row, id="fabricated-retired", retired=True, successors=successors
+                )
+                changed = replace(self.target, symbols=(*self.target.symbols, fabricated))
+                raw = json.dumps(asdict(changed)).encode()
+                pins = replace(self.pins, target=sha256(raw).hexdigest())
+                selection = replace(self.selection, provenance=replace(self.provenance, pins=pins))
+                result = preview(self.source_bytes, raw, self.original, pins, selection)
+                self.assertEqual(result.status, "NEW_RETIRED_ID")
+                self.assertIsNone(result.proposal)
+        self.assertEqual(fixture("original"), self.original)
+        self.assertEqual(fixture("target"), self.target_bytes)
+
+    def test_fresh_active_successor_and_later_valid_retirement(self) -> None:
+        existing = self.target.symbols
+        prior_successor = existing[-2]
+        fresh = (
+            replace(
+                prior_successor,
+                id="fresh-one",
+                meaning="first later interpretation",
+                allocated_by="split-next",
+            ),
+            replace(
+                prior_successor,
+                id="fresh-two",
+                meaning="second later interpretation",
+                allocated_by="split-next",
+            ),
+        )
+        retired = replace(prior_successor, retired=True, successors=(fresh[0].id, fresh[1].id))
+        later = Snapshot("fixture-r3", (*existing[:-2], retired, existing[-1], *fresh))
+        self.assertEqual(check_transition(self.target, later), "STABLE_ID")
+        original = json.dumps({"record_id": "record-b1", "symbol_id": prior_successor.id}).encode()
+        raw = json.dumps(asdict(later)).encode()
+        pins = Pins(*(sha256(data).hexdigest() for data in (self.target_bytes, raw, original)))
+        selection = Selection(fresh[0].id, Provenance("split-next", pins, "record-b1"))
+        result = preview(self.target_bytes, raw, original, pins, selection)
+        self.assertEqual(result.status, "PREVIEW_ONLY")
+        if result.proposal is None:
+            self.fail("A valid later split must produce a preview")
+        self.assertEqual(result.proposal.previous_id, prior_successor.id)
+        self.assertEqual(result.proposal.next_id, fresh[0].id)
+        self.assertIn(prior_successor.id, later.symbols[2].successors)
+        self.assertTrue(later.symbols[3].retired)
+
+    def test_invalid_prior_tombstone_is_not_repaired_by_a_valid_target(self) -> None:
+        rows = self.target.symbols
+        historical = rows[2]
+        invalid = replace(historical, successors=(rows[3].id, "missing-historical"))
+        old = replace(self.target, symbols=(*rows[:2], invalid, *rows[3:]))
+        self.assertEqual(
+            check_transition(old, Snapshot("fixture-r3", rows)), "INVALID_HISTORICAL_SUCCESSORS"
+        )
 
     def test_exact_pins_are_independent_fixture_values(self) -> None:
         self.assertEqual(

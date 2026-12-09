@@ -148,6 +148,21 @@ def _binding_failure(
     return None
 
 
+def _retired_links_valid(snapshot: dict[str, Symbol]) -> bool:
+    for row in snapshot.values():
+        if not row.retired:
+            continue
+        successors = set(row.successors)
+        if (
+            len(successors) < 2
+            or len(successors) != len(row.successors)
+            or row.id in successors
+            or any(key not in snapshot or snapshot[key].kind != row.kind for key in successors)
+        ):
+            return False
+    return True
+
+
 def check_transition(source: Snapshot, target: Snapshot) -> str:
     old = {row.id: row for row in source.symbols}
     new = {row.id: row for row in target.symbols}
@@ -155,12 +170,18 @@ def check_transition(source: Snapshot, target: Snapshot) -> str:
         return "DUPLICATE_ID"
     if source.release == target.release:
         return "INVALID_FIXTURE"
+    if not _retired_links_valid(old):
+        return "INVALID_HISTORICAL_SUCCESSORS"
     if not old.keys() <= new.keys():
         return "MISSING_HISTORICAL_ID"
+    if any(new[key].retired for key in new.keys() - old.keys()):
+        return "NEW_RETIRED_ID"
     for row in old.values():
         failure = _binding_failure(old, new, row)
         if failure is not None:
             return failure
+    if not _retired_links_valid(new):
+        return "INVALID_HISTORICAL_SUCCESSORS"
     return "STABLE_ID"
 
 
