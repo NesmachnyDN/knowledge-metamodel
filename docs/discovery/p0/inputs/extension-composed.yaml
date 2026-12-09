@@ -1,0 +1,28 @@
+id: urn:kmm:poc:local-composed:0.1.0
+name: local_composed
+version: 0.1.0
+prefixes:
+  kmm: "urn:kmm:poc:"
+default_prefix: kmm
+default_range: string
+imports:
+  - architecture
+classes:
+  LocalService:
+    is_a: Entity
+    attributes:
+      kind: { required: true, equals_string: LocalService }
+  LocalBundle:
+    is_a: Bundle
+    tree_root: true
+    slot_usage:
+      profile_version: { equals_string: "urn:kmm:poc:local-composed:0.1.0" }
+    attributes:
+      local_nodes:
+        {
+          range: LocalService,
+          required: true,
+          multivalued: true,
+          inlined: true,
+          inlined_as_list: true,
+        }

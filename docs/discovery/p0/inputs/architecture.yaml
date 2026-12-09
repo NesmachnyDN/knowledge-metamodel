@@ -1,0 +1,66 @@
+id: urn:kmm:poc:architecture:0.1.0
+name: architecture
+version: 0.1.0
+prefixes:
+  kmm: "urn:kmm:poc:"
+default_prefix: kmm
+default_range: string
+imports:
+  - core
+classes:
+  ArchitectureEntity:
+    is_a: Entity
+    attributes:
+      kind: { range: ArchitectureKind, required: true }
+  ArchitectureClaim:
+    is_a: Claim
+    slot_usage:
+      relation: { range: ArchitectureRelation }
+      source: { range: ArchitectureEntity }
+      target: { range: ArchitectureEntity }
+  Bundle:
+    tree_root: true
+    attributes:
+      core_version: { required: true, equals_string: "urn:kmm:poc:core:0.1.0" }
+      profile_version: { required: true, equals_string: "urn:kmm:poc:architecture:0.1.0" }
+      knowledge_revision: { required: true }
+      nodes:
+        {
+          range: ArchitectureEntity,
+          required: true,
+          multivalued: true,
+          inlined: true,
+          inlined_as_list: true,
+          minimum_cardinality: 1,
+        }
+      sources:
+        {
+          range: SourceRevision,
+          required: true,
+          multivalued: true,
+          inlined: true,
+          inlined_as_list: true,
+        }
+      evidence:
+        { range: Evidence, required: true, multivalued: true, inlined: true, inlined_as_list: true }
+      claims:
+        {
+          range: ArchitectureClaim,
+          required: true,
+          multivalued: true,
+          inlined: true,
+          inlined_as_list: true,
+        }
+      assessments:
+        {
+          range: Assessment,
+          required: true,
+          multivalued: true,
+          inlined: true,
+          inlined_as_list: true,
+        }
+enums:
+  ArchitectureKind:
+    permissible_values: { Application: {}, Interface: {}, Capability: {} }
+  ArchitectureRelation:
+    permissible_values: { exposes: {}, supports: {} }

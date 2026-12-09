@@ -1,0 +1,132 @@
+{
+  "snapshot": "snapshot-2",
+  "entity_revisions": [
+    {
+      "id": "app",
+      "revision": "e1",
+      "label": "Demo app"
+    },
+    {
+      "id": "app",
+      "revision": "e2",
+      "label": "Demo app v2"
+    },
+    {
+      "id": "api",
+      "revision": "e1",
+      "label": "Demo API"
+    }
+  ],
+  "claim_revisions": [
+    {
+      "id": "c1",
+      "revision": "c1-r1",
+      "source": ["app", "e1"],
+      "target": ["api", "e1"],
+      "relation": "exposes"
+    },
+    {
+      "id": "c1",
+      "revision": "c1-r2",
+      "source": ["app", "e2"],
+      "target": ["api", "e1"],
+      "relation": "exposes"
+    },
+    {
+      "id": "c2",
+      "revision": "c2-r1",
+      "source": ["app", "e2"],
+      "target": ["api", "e1"],
+      "relation": "does-not-expose"
+    }
+  ],
+  "source_revisions": [
+    {
+      "id": "report",
+      "revision": "s1"
+    },
+    {
+      "id": "report",
+      "revision": "s2"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev1",
+      "source": ["report", "s1"],
+      "locator": "paragraph 1"
+    },
+    {
+      "id": "ev2",
+      "source": ["report", "s2"],
+      "locator": "paragraph 2"
+    }
+  ],
+  "evidence_links": [
+    {
+      "claim": ["c1", "c1-r1"],
+      "evidence": "ev1",
+      "stance": "supports"
+    },
+    {
+      "claim": ["c1", "c1-r2"],
+      "evidence": "ev2",
+      "stance": "supports"
+    },
+    {
+      "claim": ["c2", "c2-r1"],
+      "evidence": "ev2",
+      "stance": "contradicts"
+    }
+  ],
+  "qualification": {
+    "id": "q1",
+    "revision": "q1-r1",
+    "author": "agent-a",
+    "snapshot": "snapshot-2",
+    "claim": ["c1", "c1-r2"],
+    "scope": "interface-existence",
+    "policy": "demo-policy:1",
+    "maturity": "L3",
+    "coverage": {
+      "covered": 1,
+      "total": 2,
+      "basis": "two scoped interface checks"
+    },
+    "confidence": {
+      "value": 0.7,
+      "basis": "synthetic reviewer estimate"
+    },
+    "freshness": {
+      "status": "current",
+      "as_of": "2026-01-02T00:00:00Z",
+      "basis": "demo-policy:1"
+    },
+    "lifecycle": "active"
+  },
+  "review": {
+    "qualification": ["q1", "q1-r1"],
+    "snapshot": "snapshot-2",
+    "claim": ["c1", "c1-r2"],
+    "scope": "interface-existence",
+    "policy": "demo-policy:1",
+    "actor": "agent-b",
+    "type": "human-subject",
+    "independence": "confirmed",
+    "outcome": "accepted",
+    "time": "2026-01-02T00:00:00Z"
+  },
+  "snapshots": [
+    {
+      "id": "snapshot-1",
+      "claims": [["c1", "c1-r1"]]
+    },
+    {
+      "id": "snapshot-2",
+      "claims": [
+        ["c1", "c1-r2"],
+        ["c2", "c2-r1"]
+      ]
+    }
+  ]
+}

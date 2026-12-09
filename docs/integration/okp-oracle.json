@@ -1,0 +1,195 @@
+{
+  "contract_id": "kmm-okp-integration",
+  "contract_revision": "0.1.0-draft.1",
+  "status": "predeclared scenarios; not executed product tests",
+  "fixture": {
+    "source_id": "urn:kmm:integration:demo-source",
+    "original_path": "demo.md",
+    "renamed_path": "renamed-demo.md",
+    "revisions": [
+      {
+        "revision": "r1",
+        "utf8": "Demo application exposes API.\n",
+        "sha256": "52af2195fa7a2ade77f5dd6b2d3c42daff94c20d9dfbd775c92f97488eb4c0cf",
+        "locator": {
+          "kind": "utf8-byte-range",
+          "start": 0,
+          "end": 29
+        },
+        "excerpt": "Demo application exposes API."
+      },
+      {
+        "revision": "r2",
+        "utf8": "Demo application no longer exposes API.\n",
+        "sha256": "a98000f02d1270d025b06cab4909e07c7dc6a3a15269883e915e3c11af17183d",
+        "locator": {
+          "kind": "utf8-byte-range",
+          "start": 0,
+          "end": 39
+        },
+        "excerpt": "Demo application no longer exposes API."
+      }
+    ],
+    "evidence_ids": ["urn:kmm:integration:ev-r1", "urn:kmm:integration:ev-r2"],
+    "claim_id": "urn:kmm:integration:claim",
+    "claim_revisions": ["c1", "c2"],
+    "lexical_query": "API",
+    "expected_baseline_hits": [
+      {
+        "source_id": "urn:kmm:integration:demo-source",
+        "revision": "r1",
+        "locator": {
+          "kind": "utf8-byte-range",
+          "start": 0,
+          "end": 29
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "IAC-01-01",
+      "gate": "IAC-01",
+      "scenario": "Resolve original revision locator against exact bytes",
+      "expected": "exact excerpt and digest; current"
+    },
+    {
+      "id": "IAC-01-02",
+      "gate": "IAC-01",
+      "scenario": "Rename source with same identity and bytes",
+      "expected": "same source ID/revision/evidence ID; new path only"
+    },
+    {
+      "id": "IAC-01-03",
+      "gate": "IAC-01",
+      "scenario": "Create independent source with identical bytes",
+      "expected": "distinct logical source ID; digest may match"
+    },
+    {
+      "id": "IAC-01-04",
+      "gate": "IAC-01",
+      "scenario": "Edit source from r1 to r2",
+      "expected": "new revision; r1 evidence historical; no stale current hit"
+    },
+    {
+      "id": "IAC-01-05",
+      "gate": "IAC-01",
+      "scenario": "Reuse r1 revision identifier with r2 bytes",
+      "expected": "integrity REJECT; no overwrite"
+    },
+    {
+      "id": "IAC-01-06",
+      "gate": "IAC-01",
+      "scenario": "Resolve r1 locator using r2 or missing original revision",
+      "expected": "REJECT or explicit unavailable; no fabricated excerpt"
+    },
+    {
+      "id": "IAC-01-07",
+      "gate": "IAC-01",
+      "scenario": "Delete or revoke source during outstanding extraction",
+      "expected": "no current hit/publication; discard stale work; history subject to policy"
+    },
+    {
+      "id": "IAC-02-01",
+      "gate": "IAC-02",
+      "scenario": "Concurrent identical compatible extraction key",
+      "expected": "one compatible successful extraction and one committed evidence set"
+    },
+    {
+      "id": "IAC-02-02",
+      "gate": "IAC-02",
+      "scenario": "Absent, malformed, incompatible, tampered or unsupported KMM package, each tested offline",
+      "expected": "same authorized ordered lexical results as baseline for each variant; semantic admission denied"
+    },
+    {
+      "id": "IAC-02-03",
+      "gate": "IAC-02",
+      "scenario": "Complete extraction of r1 under supported profile, no reviewed claim",
+      "expected": "no inferred knowledge coverage, maturity or approval"
+    },
+    {
+      "id": "IAC-02-04",
+      "gate": "IAC-02",
+      "scenario": "Image-only source with no OCR (OKP P1b fixture)",
+      "expected": "partial, not empty; no invented locator"
+    },
+    {
+      "id": "IAC-03-01",
+      "gate": "IAC-03",
+      "scenario": "Actual valid KMM package, valid instance, offline",
+      "expected": "manifest/artifact digests/imports/root/dialect verified; Python and OKP validator match fixed ACCEPT vector with network denied"
+    },
+    {
+      "id": "IAC-03-02",
+      "gate": "IAC-03",
+      "scenario": "Wrong root, unsupported dialect, tampered manifest/member, unpinned import or incompatible release",
+      "expected": "each REJECT; no semantic admission; lexical unaffected"
+    },
+    {
+      "id": "IAC-03-03",
+      "gate": "IAC-03",
+      "scenario": "Unknown external ref with network denied",
+      "expected": "REJECT; no remote resolution"
+    },
+    {
+      "id": "IAC-03-04",
+      "gate": "IAC-03",
+      "scenario": "Fixed structural negative vectors from actual KMM artifact",
+      "expected": "each REJECT independently; no agreement-only oracle"
+    },
+    {
+      "id": "IAC-04-01",
+      "gate": "IAC-04",
+      "scenario": "Valid structure but wrong relation endpoint, dangling ref, duplicate revision-node ID or missing required graph validator",
+      "expected": "each REJECT at designated layer; no publication"
+    },
+    {
+      "id": "IAC-04-02",
+      "gate": "IAC-04",
+      "scenario": "Supported Markdown round trip and renamed note with links updated",
+      "expected": "exact semantic equality and stable IDs; path changes only"
+    },
+    {
+      "id": "IAC-04-03",
+      "gate": "IAC-04",
+      "scenario": "Dangling link, duplicate ID or unsupported syntax",
+      "expected": "each REJECT; no silent data loss"
+    },
+    {
+      "id": "IAC-04-04",
+      "gate": "IAC-04",
+      "scenario": "Valid authorized publication, then invalid/unauthorized/interrupted candidate (P2 close)",
+      "expected": "only authorized validated commit visible/searchable; previous accepted content retained; no uncommitted hit"
+    },
+    {
+      "id": "IAC-05-01",
+      "gate": "IAC-05",
+      "scenario": "Valid incompatible package pair, explicit forward preview",
+      "expected": "validated staged result preserves IDs; original bytes unchanged; no accepted-content write"
+    },
+    {
+      "id": "IAC-05-02",
+      "gate": "IAC-05",
+      "scenario": "Wrong direction, invalid source, invalid target or identity mutation",
+      "expected": "each REJECT; original unchanged; no publication"
+    },
+    {
+      "id": "IAC-06-01",
+      "gate": "IAC-06",
+      "scenario": "Reuse same immutable fragment in two claims with opposite stance",
+      "expected": "same fragment ID; separate claim-relative associations"
+    },
+    {
+      "id": "IAC-06-02",
+      "gate": "IAC-06",
+      "scenario": "Claim/evidence set or policy/scope changes after review",
+      "expected": "old record valid historically; not current qualification; unaffected scope retained"
+    },
+    {
+      "id": "IAC-06-03",
+      "gate": "IAC-06",
+      "scenario": "Stale/unsupported L3, rejected or non-independent review",
+      "expected": "no current L3; no authorization inferred"
+    }
+  ]
+}

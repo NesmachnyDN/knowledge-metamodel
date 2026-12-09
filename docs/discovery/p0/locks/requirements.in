@@ -1,0 +1,7 @@
+linkml==1.12.0
+linkml-map==0.6.2
+pyshacl==0.30.1
+jsonschema==4.26.0
+referencing==0.37.0
+rdflib==7.6.0
+PyYAML==6.0.3

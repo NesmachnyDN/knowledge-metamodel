@@ -1,0 +1,95 @@
+{
+  "status": "synthetic-discovery-only",
+  "core": {
+    "id": "urn:kmm:poc:core",
+    "version": "0.1.0",
+    "release": "urn:kmm:poc:core:0.1.0",
+    "path": "core.yaml",
+    "sha256": "5063cb291cc6035ccc7322d4726799ceaf5cd034ca0608ce3b5c7c9b39a681d4"
+  },
+  "profiles": [
+    {
+      "id": "urn:kmm:poc:architecture",
+      "version": "0.1.0",
+      "release": "urn:kmm:poc:architecture:0.1.0",
+      "imports": ["urn:kmm:poc:core:0.1.0"],
+      "path": "architecture.yaml",
+      "sha256": "7a9b7e3395e0d75cf55bcdf7a9525ebd9e392d581f5301ec9f474487ad8a4d88"
+    },
+    {
+      "id": "urn:kmm:poc:architecture",
+      "version": "0.2.0",
+      "release": "urn:kmm:poc:architecture:0.2.0",
+      "imports": ["urn:kmm:poc:core:0.1.0"],
+      "path": "architecture-v2.yaml",
+      "sha256": "e9e9b5d4e2c41c969aa4dd87e36df5d71ab50b7bdfa4f3475e88b2f3077b3e7f"
+    },
+    {
+      "id": "urn:kmm:poc:local-composed",
+      "version": "0.1.0",
+      "release": "urn:kmm:poc:local-composed:0.1.0",
+      "imports": ["urn:kmm:poc:architecture:0.1.0"],
+      "path": "extension-composed.yaml",
+      "sha256": "0d6da2313b21288607eaacbebdc75f6dc35d3998988c6a8a67db578a8832ed54"
+    }
+  ],
+  "mappings": [
+    {
+      "source": "urn:kmm:poc:architecture:0.1.0",
+      "target": "urn:kmm:poc:architecture:0.2.0",
+      "path": "forward.yaml",
+      "sha256": "28dc21a76f892f5074b82e3db8c3a3a38916d310751b451a79ada7beb257fc8b"
+    },
+    {
+      "source": "urn:kmm:poc:architecture:0.2.0",
+      "target": "urn:kmm:poc:architecture:0.1.0",
+      "path": "reverse.yaml",
+      "sha256": "8aad73e25c079d98169da308a5884461d5715828a836c8eeb0c78e252d1e706f"
+    }
+  ],
+  "consumers": [
+    {
+      "profile": "urn:kmm:poc:architecture:0.1.0",
+      "dialect": "https://json-schema.org/draft/2019-09/schema",
+      "path": "generated.schema.json",
+      "sha256": "509dd4258e6baaaf6ae534b630bf417a92bb5967bf62bca93b0e0dcdc7c094ac",
+      "root": "Bundle"
+    },
+    {
+      "profile": "urn:kmm:poc:architecture:0.2.0",
+      "dialect": "https://json-schema.org/draft/2019-09/schema",
+      "path": "generated-v2.schema.json",
+      "sha256": "8ed6fe26284a900f7613e639a162a192806fde56a34310eb37e1b429b30ceec0",
+      "root": "Bundle"
+    },
+    {
+      "profile": "urn:kmm:poc:local-composed:0.1.0",
+      "dialect": "https://json-schema.org/draft/2019-09/schema",
+      "path": "generated-local.schema.json",
+      "sha256": "e6dfc4aaa3beea5fb2fa12ab18e03702b2f83043da675bffda6d6e9b7899ec5e",
+      "root": "LocalBundle"
+    }
+  ],
+  "research_graph": [
+    {
+      "representation": "historical-projection",
+      "path": "graph-shapes.ttl",
+      "sha256": "f0a92f92e6dcd6e4a12c940043eceacabd8184e67adc42f271b9650c1d45adec"
+    },
+    {
+      "representation": "native-linkml-variant",
+      "path": "native-graph-shapes.ttl",
+      "sha256": "a0613cc8cf32d21bca8efb141d5d079e119dac9bbd55c54c2677916cadd69fc8"
+    }
+  ],
+  "toolchain": [
+    {
+      "path": "../requirements.lock",
+      "sha256": "89c94e6620051ffd9abe1190b00bb4543f66df3f6dcf1cdf55f9d1a109b4c5db"
+    },
+    {
+      "path": "../package-lock.json",
+      "sha256": "a1dfba7e58b40d01e75e0cea34a858b5381bfa4d29b7d86c780923165f8b1620"
+    }
+  ]
+}
