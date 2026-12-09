@@ -57,7 +57,7 @@ classes:
     attributes:
       source_id: { range: string, required: true, slot_uri: candidate:slot-10 }
       revision_id: { range: string, required: true, slot_uri: candidate:slot-11 }
-      sha256: { range: string, pattern: "^[0-9a-f]{64}$", slot_uri: candidate:slot-12 }
+      sha256: { range: string, pattern: '^[0-9a-f]{64}(?![\s\S])', slot_uri: candidate:slot-12 }
   EvidenceFragment:
     class_uri: candidate:class-04
     attributes:

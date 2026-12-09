@@ -45,15 +45,26 @@ function canonicalRecord(row) {
   return { ...row, evidence };
 }
 
+function historicalBindings(bundle, groups) {
+  return groups.flatMap(([group, field]) =>
+    bundle[group].map((row) => [row[field], { group, record: canonicalRecord(row) }]),
+  );
+}
+
+function preservesBindings(bundle, prior, groups) {
+  const known = new Map(historicalBindings(prior, groups));
+  return historicalBindings(bundle, groups).every(
+    ([id, binding]) => !known.has(id) || isDeepStrictEqual(known.get(id), binding),
+  );
+}
+
 /** A trusted prior snapshot is required. Omission does not establish lifecycle state. */
 export function preservesKnownHistory(bundle, prior) {
-  return records.every(([group, field]) => {
-    const known = new Map(prior[group].map((row) => [row[field], canonicalRecord(row)]));
-    return bundle[group].every(
-      (row) =>
-        !known.has(row[field]) || isDeepStrictEqual(known.get(row[field]), canonicalRecord(row)),
-    );
-  });
+  // Revision IDs share a cross-kind namespace; fragment IDs have their own.
+  return (
+    preservesBindings(bundle, prior, records.slice(0, -1)) &&
+    preservesBindings(bundle, prior, records.slice(-1))
+  );
 }
 
 /** Resolve by exact revision against caller-supplied trusted bytes; no I/O or latest fallback. */

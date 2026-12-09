@@ -90,3 +90,50 @@ test("resolver keeps BOM as content and never silently falls back to another sou
     excerpt: null,
   });
 });
+
+test("old revision IDs cannot change record kind after the old row disappears", () => {
+  const candidate = structuredClone(base);
+  const oldEntity = candidate.entity_revisions.splice(1, 1)[0].revision_id;
+  assert.equal(candidate.entity_revisions.length, 2);
+  // Changes to the dependent claims use new revisions; the replacement object
+  // is an existing immutable entity revision, not the rebound source ID.
+  for (const claim of candidate.claim_revisions) {
+    if (claim.subject_revision_id === oldEntity || claim.object_revision_id === oldEntity) {
+      claim.revision_id += "-fresh";
+      if (claim.subject_revision_id === oldEntity)
+        claim.subject_revision_id = candidate.entity_revisions[0].revision_id;
+      if (claim.object_revision_id === oldEntity)
+        claim.object_revision_id = candidate.entity_revisions[0].revision_id;
+    }
+  }
+  const added = {
+    ...candidate.source_revisions[0],
+    source_id: "urn:kmm:example:p1:independent-new-source",
+    revision_id: oldEntity,
+  };
+  candidate.source_revisions.push(added);
+  assert.deepEqual(graphFindings(candidate), []);
+  assert(!preservesKnownHistory(candidate, base));
+  added.revision_id = "urn:kmm:example:p1:independent-new-source-r1";
+  assert.deepEqual(graphFindings(candidate), []);
+  assert(preservesKnownHistory(candidate, base));
+});
+
+test("original resolution rejects every present malformed digest, but allows omission", () => {
+  for (const { id, value } of fixture("digest-regressions")) {
+    const candidate = mutate(base, [{ op: "replace", path: "/source_revisions/0/sha256", value }]);
+    assert.deepEqual(
+      resolveOriginal(candidate, freshOriginals(), candidate.evidence_fragments[0]),
+      {
+        status: "REJECT",
+        excerpt: null,
+      },
+      id,
+    );
+  }
+  const optional = mutate(base, [{ op: "remove", path: "/source_revisions/0/sha256" }]);
+  assert.deepEqual(
+    resolveOriginal(optional, freshOriginals(), optional.evidence_fragments[0]),
+    resolveOriginal(base, freshOriginals(), base.evidence_fragments[0]),
+  );
+});

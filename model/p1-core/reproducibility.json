@@ -11,10 +11,11 @@
     "Ajv": "8.20.0"
   },
   "sha256": {
-    "model/p1-core/core.yaml": "f79d51ddc0085ea60555b29ac30aa3e9a382dadb9a94151722b09b55947850cb",
-    "model/p1-core/core.schema.json": "4c0dc0fe0ace9e44a55abd58f9b9ff5e823e3cd43c96ac0d2e2352a60bb9ed57",
+    "model/p1-core/core.yaml": "a61bd04ec8e03d8b551f09c0b03c42d4c51ed9327d6111a9c89d96fead4fca20",
+    "model/p1-core/core.schema.json": "3d41e94334f6263bb82bcf31cc3f73a0f94d0549f5002b99c5fb47bd2920b28e",
     "docs/discovery/p0/locks/requirements.lock": "89c94e6620051ffd9abe1190b00bb4543f66df3f6dcf1cdf55f9d1a109b4c5db",
     "docs/discovery/p0/locks/package-lock.json": "a1dfba7e58b40d01e75e0cea34a858b5381bfa4d29b7d86c780923165f8b1620",
     "package-lock.json": "631048d8f1fa5e17b821bc15ab69c589fff4bfcbd21430dbc57c3b53251da92b"
-  }
+  },
+  "generatorOptions": ["--top-class", "Core", "--closed", "--no-include-null"]
 }

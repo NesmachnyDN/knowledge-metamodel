@@ -168,8 +168,8 @@
           "type": "string"
         },
         "sha256": {
-          "pattern": "^[0-9a-f]{64}$",
-          "type": ["string", "null"]
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])",
+          "type": "string"
         },
         "source_id": {
           "type": "string"

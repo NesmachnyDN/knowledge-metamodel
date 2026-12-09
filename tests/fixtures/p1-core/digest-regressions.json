@@ -1,0 +1,27 @@
+[
+  {
+    "id": "digest-null",
+    "value": null,
+    "keyword": "type"
+  },
+  {
+    "id": "digest-lf",
+    "value": "1349920fc35d0f3d7618d8de63ff9344036aa9c46ffb0c1fbcc2d6330f5f1de6\n",
+    "keyword": "pattern"
+  },
+  {
+    "id": "digest-crlf",
+    "value": "1349920fc35d0f3d7618d8de63ff9344036aa9c46ffb0c1fbcc2d6330f5f1de6\r\n",
+    "keyword": "pattern"
+  },
+  {
+    "id": "digest-uppercase",
+    "value": "1349920FC35D0F3D7618D8DE63FF9344036AA9C46FFB0C1FBCC2D6330F5F1DE6",
+    "keyword": "pattern"
+  },
+  {
+    "id": "digest-short",
+    "value": "1349920fc35d0f3d7618d8de63ff9344036aa9c46ffb0c1fbcc2d6330f5f1de",
+    "keyword": "pattern"
+  }
+]

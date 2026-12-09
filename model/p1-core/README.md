@@ -8,7 +8,9 @@ and the accepted [authoring ADR][adr] delimit the slice.
 - `core.yaml` is the only authored structural model. It describes entity/source revisions,
   evidence fragments and claim revisions with claim-relative stance. `core.schema.json` is
   generated JSON Schema 2019-09, formatted by the existing root lock's Prettier; it is not
-  independently authored or hand-patched. `reproducibility.json` pins the inputs and bytes.
+  independently authored or hand-patched. `reproducibility.json` pins generator options, inputs
+  and bytes. The generator treats optionality as omission only (`--no-include-null`); a supplied
+  SHA-256 digest must be exactly 64 lowercase hexadecimal characters, with no trailing newline.
 - Class, slot and enum-meaning IDs are declared separately from wire names and release identity.
   The `candidate:` prefix is a synthetic review specimen, **not** a production namespace.
   The R6a witness uses the candidate Locator and its enum, not full-core RDF validation. It
@@ -16,7 +18,8 @@ and the accepted [authoring ADR][adr] delimit the slice.
   the native RDF triples; changing the semantic ID changes the triples.
 - Structural validation does not establish record integrity. The separate pre-projection
   checker tests the designated graph violations after structural validation. History compares
-  a candidate against a caller-supplied trusted snapshot. Resolution uses only exact bytes
+  a candidate against a caller-supplied trusted snapshot, preserving revision bindings across
+  entity, source and claim kinds independently of the fragment namespace. Resolution uses only exact bytes
   supplied for the requested revision: no current-revision fallback or file lookup.
   When the original is unavailable, the historical record may remain valid, with no excerpt.
   Digest omission assumes an independently trusted mapping from the exact source revision to
@@ -57,7 +60,9 @@ Expected: identical derived artifact bytes; both validators accept the frozen po
 optional-digest control, and each rejects S01–S08 at the intended keyword and path. Ajv leaves
 strictness and non-coercion enabled; only the generator's two annotation keywords are registered.
 The R6a test distinguishes same-ID renames from the changed-ID control. The default Node tests
-also exercise G01–G07, I01–I09 and the five positive counterparts. The opt-in external toolchain
+also exercise G01–G07, I01–I09, the five positive counterparts, and cross-kind history rebinding.
+Both structure validators and the resolver reject the five supplemental malformed digest vectors.
+The opt-in external toolchain
 checks are not run by the hosted default gate.
 
 The existing P0 locks pin LinkML 1.12.0 (Apache-2.0), LinkML runtime 1.12.1 (CC0-1.0), Python

@@ -47,4 +47,13 @@ for (const { id, patch } of fixture("negative-cases").filter(
   ]);
   assert.deepEqual(errors, [expected.get(id)], id);
 }
-console.log("Ajv strict 2019-09: 2 positive controls, 8 exact designated rejects.");
+for (const { id, value, keyword } of fixture("digest-regressions")) {
+  const path = "/source_revisions/0/sha256";
+  assert(!validate(mutate(base, [{ op: "replace", path, value }])), id);
+  assert.deepEqual(
+    validate.errors.map((error) => [error.keyword, error.instancePath]),
+    [[keyword, path]],
+    id,
+  );
+}
+console.log("Ajv strict 2019-09: 2 positive controls, 8 frozen rejects, 5 digest regressions.");

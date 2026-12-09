@@ -27,7 +27,9 @@ def tool(name: str) -> str:
 
 
 def generate(path: Path, root: str) -> bytes:
-    return execute(tool("gen-json-schema"), "--top-class", root, "--closed", str(path))
+    return execute(
+        tool("gen-json-schema"), "--top-class", root, "--closed", "--no-include-null", str(path)
+    )
 
 
 def verify_artifact() -> None:
@@ -84,7 +86,13 @@ def verify_structure() -> None:
         assert error.validator == keyword, row["id"]
         if keyword in {"required", "additionalProperties"}:
             assert repr(key) in error.message
-    print("Python Draft 2019-09: 2 positive controls, 8 exact designated rejects.")
+    for row in load(FIXTURES / "digest-regressions.json"):
+        candidate = copy.deepcopy(base)
+        candidate["source_revisions"][0]["sha256"] = row["value"]
+        (error,) = check.iter_errors(candidate)
+        assert list(error.absolute_path) == ["source_revisions", 0, "sha256"], row["id"]
+        assert error.validator == row["keyword"], row["id"]
+    print("Python Draft 2019-09: 2 positive controls, 8 frozen rejects, 5 digest regressions.")
 
 
 def variant(model: Any, work: Path, version: str, field: str, changed: bool) -> tuple[str, Any]:
