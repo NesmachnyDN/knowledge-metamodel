@@ -10,3 +10,6 @@ for verified local admission and diagnostic examples; it is not a package specif
 
 See the [non-normative semantic ID strategy evidence](../docs/p1/semantic-id-strategy-evidence.md)
 for the offline comparison; no canonical namespace is selected there.
+
+See the [non-normative P1.4 registry and preview witness](../tests/fixtures/p1-registry-preview/README.md)
+for exact-pinned synthetic examples and read-only split preview checks.

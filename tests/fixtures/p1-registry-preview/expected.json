@@ -1,0 +1,14 @@
+{
+  "01-wire-label-display-rename-keep-id": "STABLE_ID",
+  "02-cross-kind-duplicate": "DUPLICATE_ID",
+  "03-binding-change-with-old-id": "CHANGED_IMMUTABLE_BINDING",
+  "04-missing-historical-tombstone": "MISSING_HISTORICAL_ID",
+  "05-retired-id-resurrection": "RETIRED_ID_REUSE",
+  "06-split-successor-is-not-fresh": "INVALID_SPLIT_SUCCESSORS",
+  "07-exact-split-selection-and-provenance": "PREVIEW_ONLY",
+  "08-ambiguous-split-no-selection": "SPLIT_CHOICE_REQUIRED",
+  "09-unsupported-split-target": "UNKNOWN_SPLIT_TARGET",
+  "10-reversed-source-target-direction": "PIN_MISMATCH",
+  "11-mismatched-original-bytes": "PIN_MISMATCH",
+  "12-missing-or-stale-decision-provenance": "MISSING_PROVENANCE"
+}
