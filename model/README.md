@@ -25,3 +25,6 @@ for traceable authored IDs and actual generated wire locations.
 
 See the [non-normative local Core development candidate](../tests/fixtures/p1-local-dev-candidate/README.md)
 for one offline local assembly and admission entry.
+
+See the [optional native Core graph handoff](../tests/fixtures/p1-native-core/README.md)
+for exact admission and native RDF representation checks on the same local sample.
