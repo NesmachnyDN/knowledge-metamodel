@@ -1,0 +1,19 @@
+{
+  "exact-repeat": "ACCEPT_36",
+  "missing-class-id": "MISSING_EXPLICIT_ID",
+  "missing-slot-id": "MISSING_EXPLICIT_ID",
+  "missing-enum-meaning": "MISSING_EXPLICIT_ID",
+  "duplicate-expanded-alias": "DUPLICATE_EXPANDED_ID",
+  "rebound-same-wire": "BINDING_TRACE_MISMATCH",
+  "wrong-slot-owner": "BINDING_TRACE_MISMATCH",
+  "wrong-wiring-pointer": "BINDING_TRACE_MISMATCH",
+  "wrong-enum-literal": "WIRE_LITERAL_MISMATCH",
+  "wrong-root-mirror": "ROOT_MIRROR_MISMATCH",
+  "source-pin-mismatch": "SOURCE_PIN_MISMATCH",
+  "artifact-pin-mismatch": "ARTIFACT_PIN_MISMATCH",
+  "manifest-pin-mismatch": "MANIFEST_PIN_MISMATCH",
+  "wrong-artifact-root-under-synthetic-pin": "RELEASE_BINDING_MISMATCH",
+  "table-receipt-mismatch": "TRACE_PIN_MISMATCH",
+  "locator-wire-rename-same-id": "SAME_ID_NEW_POINTER_OLD_WIRE_REJECTED_RDF_EQUAL",
+  "locator-wire-same-id-rebound": "SAME_WIRE_CHANGED_ID_RDF_DIFFERS"
+}
