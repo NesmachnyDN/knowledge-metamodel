@@ -110,6 +110,35 @@ if (mode === "--admit-sample") {
     legacy.layered_envelope_sha256,
     "6fe4f3aabcbee66e6c86607c4ca25618850ca649eaa84505350bc0c1f46044ae",
   );
+  const versions = exactJson(
+    typed("version-regression"),
+    "1312e52a242652dc7c011bb6122ac5afb7fa5e6c2db78d460050256cbfddc55c",
+  );
+  assert.equal(core.core_version, versions.supported);
+  assert.equal(legacy.status, versions.legacy_exact_status);
+  const unsupported = run((candidate) => {
+    candidate.bundle.core_version = versions.unsupported;
+  });
+  assert.deepEqual(unsupported, { status: versions.typed_unsupported_status, excerpt: null });
+  const sealedBundle = new Proxy(
+    { ...core, core_version: versions.unsupported },
+    {
+      get(target, field) {
+        assert.equal(field, "core_version", "Unsupported embedded release reached protected input");
+        return target[field];
+      },
+    },
+  );
+  const incompatibleInlet = configureSyntheticAdmission(Ajv, {
+    profileBytes: typed("profile-base"),
+    profilePin: authority.profile.base,
+    prior,
+    originals: new Map(
+      raws.map(({ source_revision_id, utf8 }) => [source_revision_id, Buffer.from(utf8)]),
+    ),
+  });
+  assert.deepEqual(incompatibleInlet({ ...prior, bundle: sealedBundle }, key("ev-1")), unsupported);
+  console.log("Unsupported embedded Core version rejected before graph or evidence input access");
   const actual = {
     valid: baseline,
     "fresh-property-authorized": extension,

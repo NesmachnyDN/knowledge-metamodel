@@ -8,11 +8,16 @@ default_prefix: typed
 default_range: string
 imports: [linkml:types, ../p1-core/core]
 classes:
+  TypedEmbeddedCore:
+    is_a: Core
+    slot_usage:
+      core_version:
+        equals_string: "0.1.0-candidate.1"
   TypedCoreCandidate:
     attributes:
       candidate_id: { range: TypedCandidateId, required: true }
       candidate_version: { range: TypedCandidateVersion, required: true }
-      bundle: { range: Core, inlined: true, required: true }
+      bundle: { range: TypedEmbeddedCore, inlined: true, required: true }
       property_values:
         { range: TypedPropertyValue, multivalued: true, inlined: true, required: true }
   TypedPropertyValue:

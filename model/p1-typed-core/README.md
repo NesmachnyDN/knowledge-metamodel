@@ -8,7 +8,9 @@ the old authored and generated artifacts are unchanged. The typed envelope
 has its own illustrative candidate ID, version, and root. It does not admit
 an unwrapped legacy instance; there is no automatic routing, coercion,
 default profile, migration, or compatibility promise. The old exact pinned
-route still works unchanged.
+route still works unchanged. The typed-only embedded Core subclass fixes the
+known supported Core release in the generated schema, and the inlet rejects
+other embedded version strings before it reads graph or evidence values.
 
 The candidate records integer property values against exact entity revisions.
 The single explicitly supported scalar is an integer in the portable safe
@@ -37,7 +39,8 @@ unshare -Urn node tests/check_p1_typed_core.mjs "$work/node" --admit-sample
 unshare -Urn node tests/check_p1_typed_core.mjs "$work/node"
 ```
 
-There are 24 fixed expected outcomes, including exact admission/excerpt, the
+There are 24 fixed expected outcomes and an independent embedded-version
+regression, including exact admission/excerpt, the
 one-property extension on the same generated schema, missing or changed
 profile authority and bytes, duplicate/conflicting definitions, wrong scalar
 and endpoint kinds, existing graph/history/original controls, and old-route

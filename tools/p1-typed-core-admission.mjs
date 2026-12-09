@@ -6,8 +6,8 @@ import { graphFindings, preservesKnownHistory, resolveOriginal } from "./p1-core
 
 const pin = (raw) => createHash("sha256").update(raw).digest("hex");
 const schemas = {
-  "typed-candidate": "86398f91d1f81787024992e04e07d7f6bf2344ab2e4efa1d5c10c9cea13a7957",
-  "synthetic-profile": "1450fc012c2c4504d1a6e6d8a84ca97a461793a0c26ac9472d29a7c593306663",
+  "typed-candidate": "151b2a83c33c20155b62b22bf190c00b638503037580064ddd3ce9a96112f1ec",
+  "synthetic-profile": "b322b445942c137b624b819f628d153f0baef67b94d21ca28326d6c124439aa3",
 };
 function compile(Ajv, name) {
   const raw = readFileSync(
@@ -118,6 +118,11 @@ function verifyProfile(profileBytes, expectedProfilePin, validateProfile) {
   return { profile };
 }
 
+function unsupportedEmbeddedRelease(candidate, supported) {
+  const version = candidate?.bundle?.core_version;
+  return typeof version === "string" && version !== supported;
+}
+
 /** Only the provisioning operator configures trusted values; the returned inlet takes no trust claims. */
 export function configureSyntheticAdmission(Ajv, trusted) {
   const expectedProfilePin = trusted.profilePin;
@@ -126,12 +131,17 @@ export function configureSyntheticAdmission(Ajv, trusted) {
   const originals = new Map([...trusted.originals].map(([id, raw]) => [id, Buffer.from(raw)]));
   const validateCandidate = compile(Ajv, "typed-candidate");
   const validateProfile = compile(Ajv, "synthetic-profile");
+  const supported = validateCandidate.schema.$defs.TypedEmbeddedCore.properties.core_version.const;
+  if (typeof supported !== "string") throw Error("TYPED_EMBEDDED_CORE_POLICY_MISSING");
   return (candidate, fragmentId) => {
     const finish = (status, excerpt = null) => ({ status, excerpt });
     const { profile, fault } = verifyProfile(profileBytes, expectedProfilePin, validateProfile);
     if (fault) return finish(fault);
     const definitions = declare(profile);
     if (definitions.fault) return finish(definitions.fault);
+    // Identify the incompatible embedded release before touching any evidence or graph input.
+    if (unsupportedEmbeddedRelease(candidate, supported))
+      return finish("EMBEDDED_CORE_VERSION_UNSUPPORTED");
     if (!validateCandidate(candidate)) return finish("TYPED_STRUCTURE_REJECT");
     const bundle = candidate.bundle;
     if (graphFindings(bundle).length) return finish("CORE_GRAPH_REJECT");

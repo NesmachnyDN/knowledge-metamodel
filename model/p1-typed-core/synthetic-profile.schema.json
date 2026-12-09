@@ -293,7 +293,7 @@
       "description": "",
       "properties": {
         "bundle": {
-          "$ref": "#/$defs/Core"
+          "$ref": "#/$defs/TypedEmbeddedCore"
         },
         "candidate_id": {
           "$ref": "#/$defs/TypedCandidateId"
@@ -310,6 +310,49 @@
       },
       "required": ["candidate_id", "candidate_version", "bundle", "property_values"],
       "title": "TypedCoreCandidate",
+      "type": "object"
+    },
+    "TypedEmbeddedCore": {
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "claim_revisions": {
+          "items": {
+            "$ref": "#/$defs/ClaimRevision"
+          },
+          "type": "array"
+        },
+        "core_version": {
+          "const": "0.1.0-candidate.1",
+          "type": "string"
+        },
+        "entity_revisions": {
+          "items": {
+            "$ref": "#/$defs/EntityRevision"
+          },
+          "type": "array"
+        },
+        "evidence_fragments": {
+          "items": {
+            "$ref": "#/$defs/EvidenceFragment"
+          },
+          "type": "array"
+        },
+        "source_revisions": {
+          "items": {
+            "$ref": "#/$defs/SourceRevision"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "core_version",
+        "entity_revisions",
+        "source_revisions",
+        "evidence_fragments",
+        "claim_revisions"
+      ],
+      "title": "TypedEmbeddedCore",
       "type": "object"
     },
     "TypedPropertyValue": {
