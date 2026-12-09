@@ -1,0 +1,20 @@
+{
+  "status": "non-normative-candidate",
+  "id": "urn:kmm:research:artifact:core:0.1.0-candidate.1",
+  "root": "Core",
+  "dialect": "https://json-schema.org/draft/2019-09/schema",
+  "imports": ["linkml:types"],
+  "toolchain": {
+    "LinkML": "1.12.0",
+    "LinkML runtime": "1.12.1",
+    "jsonschema": "4.26.0",
+    "Ajv": "8.20.0"
+  },
+  "sha256": {
+    "model/p1-core/core.yaml": "f79d51ddc0085ea60555b29ac30aa3e9a382dadb9a94151722b09b55947850cb",
+    "model/p1-core/core.schema.json": "4c0dc0fe0ace9e44a55abd58f9b9ff5e823e3cd43c96ac0d2e2352a60bb9ed57",
+    "docs/discovery/p0/locks/requirements.lock": "89c94e6620051ffd9abe1190b00bb4543f66df3f6dcf1cdf55f9d1a109b4c5db",
+    "docs/discovery/p0/locks/package-lock.json": "a1dfba7e58b40d01e75e0cea34a858b5381bfa4d29b7d86c780923165f8b1620",
+    "package-lock.json": "631048d8f1fa5e17b821bc15ab69c589fff4bfcbd21430dbc57c3b53251da92b"
+  }
+}
