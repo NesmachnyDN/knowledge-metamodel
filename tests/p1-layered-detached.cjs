@@ -155,11 +155,28 @@ async function run(home, authority) {
   );
   if (table.error) throw Error(table.error);
   const trusted = immutable(JSON.parse(table.bytes));
+  const identityCases = ["second-original-only", "second-original-missing"];
+  const entries = readdirSync(cases, { withFileTypes: true });
+  let identityPins;
+  if (entries.some((entry) => identityCases.includes(entry.name))) {
+    const identities = readExact(
+      join(__dirname, "authority", "identity-pins.json"),
+      "1210db11f794402256d39777d045ba098d6c727cecedd1cf7779072d0f46757a",
+      "IDENTITY_AUTHORITY_UNAVAILABLE",
+      "IDENTITY_AUTHORITY_DIGEST_MISMATCH",
+    );
+    if (identities.error) throw Error(identities.error);
+    identityPins = immutable(JSON.parse(identities.bytes));
+  }
   const measured = {};
-  for (const entry of readdirSync(cases, { withFileTypes: true })) {
+  for (const entry of entries) {
     assert(entry.isDirectory() && /^[A-Za-z0-9-]+$/.test(entry.name));
-    assert(trusted.cases.includes(entry.name), "Not an admitted local test case");
-    const override = trusted.overrides[entry.name] ?? {};
+    const identityCase = identityCases.includes(entry.name);
+    assert(identityCase || trusted.cases.includes(entry.name), "Not an admitted local test case");
+    const override = identityCase
+      ? identityPins[entry.name]
+      : (trusted.overrides[entry.name] ?? {});
+    if (identityCase) assert.deepEqual(Object.keys(override), ["originals_sha256"]);
     measured[entry.name] = await run(join(cases, entry.name), { ...trusted.default, ...override });
   }
   console.log(JSON.stringify(measured));

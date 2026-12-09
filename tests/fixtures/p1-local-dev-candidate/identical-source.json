@@ -1,0 +1,12 @@
+{
+  "positions": [0, 2],
+  "excerpt": "Система exposes API.",
+  "status": "ACCEPT_EXCERPT",
+  "calls": [1, 1, 1, 1],
+  "differentLogicalAndRevisionIds": true,
+  "sameOriginalDigest": true,
+  "asymmetric": {
+    "second-original-only": ["ACCEPT_EXCERPT", [1, 1, 1, 1], "VALID", "Система exposes API.", null],
+    "second-original-missing": ["HISTORY_VALID_NO_EXCERPT", [1, 1, 1, 1], "VALID", null, null]
+  }
+}
