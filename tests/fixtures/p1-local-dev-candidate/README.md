@@ -24,7 +24,10 @@ The unchanged [P1.2 artifact regeneration command](../../../model/p1-core/README
 verifies reproducible Core generation separately. Candidate qualification builds
 the two-file carrier twice and requires identical bytes, 12 designated inherited
 outcome and layer traces on each, both distinct logical sources resolving at their own
-locators despite identical original SHA-256, four benign missing/altered manifest and
+locators despite identical original SHA-256, both independently pinned asymmetric contexts
+(the second locator still resolves when only its own of the two originals is available,
+and admits no excerpt when only the first matching-digest original is available),
+four benign missing/altered manifest and
 member controls, two independent authority availability/integrity controls, and
 unchanged provisioned file inventories. Manifest/member control traces must all
 stop before structure is invoked. The authority table is provisioned separately

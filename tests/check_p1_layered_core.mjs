@@ -258,7 +258,7 @@ function localDev(nodeLock) {
   console.log("Core and layered envelope SHA-256:", first.artifacts.map(hash));
   const replay = fixtureControl(
     "identical-source.json",
-    "702b0e2f5d3fe0b2eb813aad4e3ee22127042aeecc5ee365a31f67c06af2d6b9",
+    "b563876407c3d4cb1d64511a561045d27ecb39b2cd5c521b2ab7664469e1423f",
   );
   const sources = replay.positions.map((index) =>
     baseline.source_revisions.find(
@@ -280,6 +280,42 @@ function localDev(nodeLock) {
     null,
   ]);
 
+  const asymmetric = (stage) => {
+    const contexts = [
+      ["second-original-only", sources[0]],
+      ["second-original-missing", sources[1]],
+    ];
+    for (const [id, absent] of contexts) {
+      const originals = initialOriginals.filter(
+        ({ source_revision_id }) => source_revision_id !== absent.revision_id,
+      );
+      stage(id, baseline, replay.positions[1], { originals });
+    }
+  };
+  const provisionIdentityAuthority = (workspace) => {
+    const raw = readFileSync(join(here, "fixtures/p1-local-dev-candidate/identity-authority.json"));
+    writeFileSync(join(workspace, "authority", "identity-pins.json"), raw);
+  };
+  const asymmetricResults = assembleAndAdmit(
+    nodeLock,
+    asymmetric,
+    provisionIdentityAuthority,
+  ).results;
+  assert.deepEqual(asymmetricResults, replay.asymmetric);
+  for (const [beforeRead, code] of [
+    [undefined, "IDENTITY_AUTHORITY_UNAVAILABLE"],
+    [
+      (workspace) => {
+        provisionIdentityAuthority(workspace);
+        refuseFixture(join(workspace, "authority", "identity-pins.json"), false);
+      },
+      "IDENTITY_AUTHORITY_DIGEST_MISMATCH",
+    ],
+  ]) {
+    assertDetachedFailure(() => assembleAndAdmit(nodeLock, asymmetric, beforeRead), code);
+  }
+  console.log("Pinned second-locator asymmetry", asymmetricResults);
+
   const positive = (stage) => stage("positive", baseline);
   for (const [mode, code] of Object.entries(failures)) {
     const member = mode.startsWith("manifest") ? "manifest.json" : "core.schema.json";
@@ -289,7 +325,7 @@ function localDev(nodeLock) {
     assert.deepEqual(results.positive, [code, [0, 0, 0, 0], null, null, null]);
   }
   for (const diagnostic of ["AUTHORITY_FIXTURE_UNAVAILABLE", "AUTHORITY_FIXTURE_DIGEST_MISMATCH"]) {
-    assert.throws(
+    assertDetachedFailure(
       () =>
         assembleAndAdmit(nodeLock, positive, (workspace) => {
           refuseFixture(
@@ -297,16 +333,23 @@ function localDev(nodeLock) {
             diagnostic.endsWith("UNAVAILABLE"),
           );
         }),
-      (error) =>
-        error.status === 1 &&
-        error.stdout.length === 0 &&
-        error.stderr.toString().includes(diagnostic),
+      diagnostic,
     );
   }
   console.log(
     "Separate identical-byte source admitted; four carrier controls and two authority controls passed",
   );
   console.log("I04 remains valid history with no excerpt; input SHA inventories unchanged");
+}
+
+function assertDetachedFailure(action, diagnostic) {
+  assert.throws(
+    action,
+    (error) =>
+      error.status === 1 &&
+      error.stdout.length === 0 &&
+      error.stderr.toString().includes(diagnostic),
+  );
 }
 
 function refuseFixture(path, absent) {

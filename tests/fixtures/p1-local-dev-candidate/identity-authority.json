@@ -1,0 +1,8 @@
+{
+  "second-original-only": {
+    "originals_sha256": "d802d6b61a394bb53384ffdd68b61fbb68cd5d7c346338ffb9818d56af739ea7"
+  },
+  "second-original-missing": {
+    "originals_sha256": "d01bc77a8da153afc9461c2704d64dcbac6895e3859b4c99047d92bb0bd9eefb"
+  }
+}
