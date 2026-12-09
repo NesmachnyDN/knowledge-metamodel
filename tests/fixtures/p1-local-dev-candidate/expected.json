@@ -1,0 +1,22 @@
+{
+  "inherit": [
+    "positive",
+    "S01",
+    "G03",
+    "G07",
+    "I01",
+    "I02",
+    "I03-first-observation",
+    "I04",
+    "handler-unavailable",
+    "handler-authority-mismatch",
+    "history-mismatch",
+    "caller-history-pin-ignored"
+  ],
+  "package": {
+    "manifest-missing": "MANIFEST_UNAVAILABLE",
+    "manifest-different": "MANIFEST_DIGEST_MISMATCH",
+    "member-missing": "MEMBER_UNAVAILABLE",
+    "member-different": "MEMBER_DIGEST_MISMATCH"
+  }
+}

@@ -172,52 +172,169 @@ function audit(dir, freeze = false) {
   return ledger;
 }
 
-function main(nodeLock) {
+function expectedTraces() {
+  const inherited = JSON.parse(readFileSync(join(here, "fixtures/p1-layered-core/expected.json")));
+  assert.equal(hash(encode(inherited)), expectedPin);
+  const controls = readFileSync(join(here, "fixtures/p1-layered-core/authority-regressions.json"));
+  assert.equal(hash(controls), "7bddffea8f27bdbf143f1896c54dc6c8733e196b3165451cda2ca0efd1997f8c");
+  return { ...inherited, ...JSON.parse(controls) };
+}
+
+// Synthetic operator entry. Every output lives in a fresh private workspace; the
+// operator-supplied dependency directory is the existing prepared P0 lock, not
+// a manifest/request field. No caller path selects a carrier, context or handler.
+function assembleAndAdmit(nodeLock, stage, beforeRead = () => {}) {
   const workspace = mkdtempSync(join(tmpdir(), "kmm-layered-core-"));
   try {
-    const inherited = JSON.parse(
-      readFileSync(join(here, "fixtures/p1-layered-core/expected.json")),
-    );
-    assert.equal(hash(encode(inherited)), expectedPin);
-    const controls = readFileSync(
-      join(here, "fixtures/p1-layered-core/authority-regressions.json"),
-    );
-    assert.equal(
-      hash(controls),
-      "7bddffea8f27bdbf143f1896c54dc6c8733e196b3165451cda2ca0efd1997f8c",
-    );
-    const expected = { ...inherited, ...JSON.parse(controls) };
     const knownHandler = readFileSync(join(root, "tools/p1-core-integrity.mjs"));
     assert.equal(hash(knownHandler), handlerPin);
     const priorBytes = readFileSync(join(here, "fixtures/p1-core/candidate-positive.json"));
     installAuthority(workspace);
     installCarrier(workspace);
-    stageVectors(caseWriter(workspace, knownHandler, priorBytes));
-    assert.deepEqual(readdirSync(join(workspace, "cases")).sort(), Object.keys(expected).sort());
-    assert.deepEqual(readdirSync(join(workspace, "carrier")).sort(), [
-      "core.schema.json",
-      "manifest.json",
-    ]);
+    stage(caseWriter(workspace, knownHandler, priorBytes));
+    const carrier = join(workspace, "carrier");
+    const names = readdirSync(carrier).sort();
+    assert.deepEqual(names, ["core.schema.json", "manifest.json"]);
+    const artifacts = names.map((name) => readFileSync(join(carrier, name)));
     const consumer = join(workspace, "consumer.cjs");
     writeFileSync(consumer, readFileSync(join(here, "p1-layered-detached.cjs")));
+    beforeRead(workspace);
     const before = audit(workspace, true);
     const env = { ...process.env };
     delete env.NODE_PATH;
     delete env.NODE_OPTIONS;
-    const results = JSON.parse(
-      execFileSync(process.execPath, [consumer, resolve(nodeLock)], { cwd: workspace, env }),
-    );
-    assert.deepEqual(results, expected);
-    assert.deepEqual(audit(workspace), before);
-    console.log("38/38 inherited traces and 3/3 authority controls; input SHA inventory unchanged");
-    console.log("Caller history pin", results["caller-history-pin-ignored"]);
-    console.log("Caller original pin", results["caller-original-pin-ignored"]);
-    console.log("I03", results.I03, "first observation", results["I03-first-observation"]);
-    console.log("I04", results.I04);
+    try {
+      const results = JSON.parse(
+        execFileSync(process.execPath, [consumer, resolve(nodeLock)], {
+          cwd: workspace,
+          env,
+          stdio: "pipe",
+        }),
+      );
+      return { artifacts, results };
+    } finally {
+      assert.deepEqual(audit(workspace), before);
+    }
   } finally {
     rmSync(workspace, { recursive: true, force: true });
   }
 }
 
-if (process.argv.length !== 3) throw Error("Pass the prepared P0 locked Node directory");
-main(process.argv[2]);
+function main(nodeLock) {
+  const { results } = assembleAndAdmit(nodeLock, stageVectors);
+  assert.deepEqual(results, expectedTraces());
+  console.log("38/38 inherited traces and 3/3 authority controls; input SHA inventory unchanged");
+  console.log("Caller history pin", results["caller-history-pin-ignored"]);
+  console.log("Caller original pin", results["caller-original-pin-ignored"]);
+  console.log("I03", results.I03, "first observation", results["I03-first-observation"]);
+  console.log("I04", results.I04);
+}
+
+function fixtureControl(file, expected) {
+  const raw = readFileSync(join(here, "fixtures/p1-local-dev-candidate", file));
+  assert.equal(hash(raw), expected);
+  return JSON.parse(raw);
+}
+
+function localDev(nodeLock) {
+  const { inherit, package: failures } = fixtureControl(
+    "expected.json",
+    "623cc726d70dd97d25157d24e0b7a0b1e3a9af2cccfecb339e053f4a0eac914b",
+  );
+  const baselineTraces = expectedTraces();
+  const want = Object.fromEntries(inherit.map((key) => [key, baselineTraces[key]]));
+  const welcome = (stage) =>
+    stageVectors((key, ...args) => {
+      if (inherit.includes(key)) stage(key, ...args);
+    });
+  const first = assembleAndAdmit(nodeLock, welcome);
+  assert.deepEqual(first.results, want);
+  assert.deepEqual(assembleAndAdmit(nodeLock, welcome), first);
+  console.log(
+    "Local dev candidate: two byte-identical builds with",
+    inherit.length,
+    "offline traces each",
+  );
+  console.log("Core and layered envelope SHA-256:", first.artifacts.map(hash));
+  const replay = fixtureControl(
+    "identical-source.json",
+    "702b0e2f5d3fe0b2eb813aad4e3ee22127042aeecc5ee365a31f67c06af2d6b9",
+  );
+  const sources = replay.positions.map((index) =>
+    baseline.source_revisions.find(
+      (row) => row.revision_id === baseline.evidence_fragments[index].source_revision_id,
+    ),
+  );
+  assert.equal(
+    sources[0].source_id !== sources[1].source_id &&
+      sources[0].revision_id !== sources[1].revision_id,
+    replay.differentLogicalAndRevisionIds,
+  );
+  assert.equal(sources[0].sha256 === sources[1].sha256, replay.sameOriginalDigest);
+  const secondSource = (stage) => stage("positive", baseline, replay.positions[1]);
+  assert.deepEqual(assembleAndAdmit(nodeLock, secondSource).results.positive, [
+    replay.status,
+    replay.calls,
+    "VALID",
+    replay.excerpt,
+    null,
+  ]);
+
+  const positive = (stage) => stage("positive", baseline);
+  for (const [mode, code] of Object.entries(failures)) {
+    const member = mode.startsWith("manifest") ? "manifest.json" : "core.schema.json";
+    const { results } = assembleAndAdmit(nodeLock, positive, (workspace) => {
+      refuseFixture(join(workspace, "carrier", member), mode.endsWith("missing"));
+    });
+    assert.deepEqual(results.positive, [code, [0, 0, 0, 0], null, null, null]);
+  }
+  for (const diagnostic of ["AUTHORITY_FIXTURE_UNAVAILABLE", "AUTHORITY_FIXTURE_DIGEST_MISMATCH"]) {
+    assert.throws(
+      () =>
+        assembleAndAdmit(nodeLock, positive, (workspace) => {
+          refuseFixture(
+            join(workspace, "authority", "pins.json"),
+            diagnostic.endsWith("UNAVAILABLE"),
+          );
+        }),
+      (error) =>
+        error.status === 1 &&
+        error.stdout.length === 0 &&
+        error.stderr.toString().includes(diagnostic),
+    );
+  }
+  console.log(
+    "Separate identical-byte source admitted; four carrier controls and two authority controls passed",
+  );
+  console.log("I04 remains valid history with no excerpt; input SHA inventories unchanged");
+}
+
+function refuseFixture(path, absent) {
+  if (absent) rmSync(path);
+  else writeFileSync(path, deliveredBytes(readFileSync(path), true));
+}
+
+function admitSample(nodeLock) {
+  const { artifacts, results } = assembleAndAdmit(nodeLock, (stage) => stage("positive", baseline));
+  const [status, layersReached, history, excerpt] = results.positive;
+  assert.equal(status, "ACCEPT_EXCERPT");
+  console.log(
+    JSON.stringify({
+      scope: "non-normative-synthetic-only",
+      core_sha256: hash(artifacts[0]),
+      layered_envelope_sha256: hash(artifacts[1]),
+      status,
+      layers_reached: layersReached,
+      history,
+      excerpt,
+    }),
+  );
+}
+
+const [, , nodeLock, mode] = process.argv;
+if (!nodeLock || process.argv.length > 4)
+  throw Error("Pass the prepared P0 locked Node directory [--admit-sample | --local-dev]");
+if (mode === "--admit-sample") admitSample(nodeLock);
+else if (mode === "--local-dev") localDev(nodeLock);
+else if (mode === undefined) main(nodeLock);
+else throw Error("Unknown synthetic operator mode");

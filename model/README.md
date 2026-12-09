@@ -22,3 +22,6 @@ for ordered structure, preprojection, trusted history and original-resolution ch
 
 See the [non-normative P1.7 derived binding witness](../tests/fixtures/p1-core-binding/README.md)
 for traceable authored IDs and actual generated wire locations.
+
+See the [non-normative local Core development candidate](../tests/fixtures/p1-local-dev-candidate/README.md)
+for one offline local assembly and admission entry.
