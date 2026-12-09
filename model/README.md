@@ -13,3 +13,6 @@ for the offline comparison; no canonical namespace is selected there.
 
 See the [non-normative P1.4 registry and preview witness](../tests/fixtures/p1-registry-preview/README.md)
 for exact-pinned synthetic examples and read-only split preview checks.
+
+See the [non-normative P1.5 detached Core witness](../tests/fixtures/p1-detached-core/README.md)
+for independent offline consumers of identical provisional bytes.
