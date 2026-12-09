@@ -7,3 +7,6 @@ model, reproducibility receipt and local conformance checks.
 
 See the [non-normative P1.3 local pin witness](../tests/fixtures/p1-local-pin/README.md)
 for verified local admission and diagnostic examples; it is not a package specification.
+
+See the [non-normative semantic ID strategy evidence](../docs/p1/semantic-id-strategy-evidence.md)
+for the offline comparison; no canonical namespace is selected there.
