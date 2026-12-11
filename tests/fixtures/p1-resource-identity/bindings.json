@@ -1,0 +1,146 @@
+{
+  "status": "synthetic-research-only",
+  "resources": {
+    "typed-core": {
+      "id": "urn:kmm:research:resource:typed-core:0.1.0-resource-candidate.1",
+      "root": "TypedCoreCandidate",
+      "historical": "model/p1-typed-core/typed-candidate.schema.json"
+    },
+    "synthetic-profile": {
+      "id": "urn:kmm:research:resource:synthetic-profile:0.1.0-resource-candidate.1",
+      "root": "SyntheticTypedProfile",
+      "historical": "model/p1-typed-core/synthetic-profile.schema.json"
+    }
+  },
+  "core": {
+    "series": "urn:kmm:research:core-series:01",
+    "release": "urn:kmm:research:typed:candidate:0.1.0-typed-candidate.1",
+    "version": "0.1.0-typed-candidate.1",
+    "embedded_version": "0.1.0-candidate.1",
+    "resource": "urn:kmm:research:resource:typed-core:0.1.0-resource-candidate.1"
+  },
+  "profile": {
+    "series": "urn:kmm:research:profile-series:01",
+    "resource": "urn:kmm:research:resource:synthetic-profile:0.1.0-resource-candidate.1",
+    "releases": [
+      {
+        "fixture": "base",
+        "release": "urn:kmm:research:typed:profile:0.1.0-candidate.1",
+        "version": "0.1.0-candidate.1",
+        "sha256": "27450ad8aceb64f90bcb3e4032b2bbbe0b3ed61d6382ee2166ff18d8f39e0242"
+      },
+      {
+        "fixture": "extension",
+        "release": "urn:kmm:research:typed:profile:0.1.0-candidate.2",
+        "version": "0.1.0-candidate.2",
+        "sha256": "5e19c3df7e947fbb497f6ae94ce34ab3f2810fa0a76cc476fb3295694eb6bf26"
+      }
+    ]
+  },
+  "historical_sha256": {
+    "model/p1-typed-core/typed-candidate.schema.json": "151b2a83c33c20155b62b22bf190c00b638503037580064ddd3ce9a96112f1ec",
+    "model/p1-typed-core/synthetic-profile.schema.json": "b322b445942c137b624b819f628d153f0baef67b94d21ca28326d6c124439aa3",
+    "model/p1-typed-core/typed.yaml": "d66c69565c1285022add2e67bd6905bd534f331360714438c1f07cecd8cedc01",
+    "model/p1-core/core.yaml": "a61bd04ec8e03d8b551f09c0b03c42d4c51ed9327d6111a9c89d96fead4fca20",
+    "model/p1-core/core.schema.json": "3d41e94334f6263bb82bcf31cc3f73a0f94d0549f5002b99c5fb47bd2920b28e",
+    "tests/fixtures/p1-typed-core/authority.json": "f887eafc5c486ed0b4c8e76122c5bd572050985e25f09c7ade46ef3c33e65bda",
+    "tests/fixtures/p1-typed-core/expected.json": "1a54397eaced8df1d36111821febba4d908e622581d92ed039ef5464c19404b8",
+    "tests/fixtures/p1-typed-core/version-regression.json": "1312e52a242652dc7c011bb6122ac5afb7fa5e6c2db78d460050256cbfddc55c",
+    "tests/fixtures/p1-typed-core/profile-conflict.json": "6c6886a8d6ceba94c5ef9130bd9846bac3cf2d34708d275d962ccf8d4e0683be",
+    "tests/fixtures/p1-typed-core/profile-duplicate.json": "18e3d929ec5cf56ced9b8656158eb7d4dcf31c5af06c28766a41a8e90598071b",
+    "tests/fixtures/p1-core/candidate-positive.json": "7cda152a99f520b3b0f7d848d8a343eed6d171537c64befd8ef378cdfb109e9f",
+    "tests/fixtures/p1-core/originals.json": "51cb96fc4dd9c0ff28fa98c4114a24d999823c412a8147ca7d4e6eb31734e6ed"
+  },
+  "vectors": [
+    {
+      "id": "core-positive",
+      "resource": "typed-core",
+      "input": "core",
+      "valid": true
+    },
+    {
+      "id": "profile-base-positive",
+      "resource": "synthetic-profile",
+      "input": "base",
+      "valid": true
+    },
+    {
+      "id": "profile-extension-positive",
+      "resource": "synthetic-profile",
+      "input": "extension",
+      "valid": true
+    },
+    {
+      "id": "core-wrong-root",
+      "resource": "typed-core",
+      "input": "base",
+      "valid": false
+    },
+    {
+      "id": "profile-wrong-root",
+      "resource": "synthetic-profile",
+      "input": "core",
+      "valid": false
+    },
+    {
+      "id": "core-wrong-version",
+      "resource": "typed-core",
+      "input": "core",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/candidate_version",
+          "value": "0.0.0"
+        }
+      ],
+      "valid": false,
+      "keyword": "enum",
+      "error_path": "/candidate_version"
+    },
+    {
+      "id": "embedded-wrong-version",
+      "resource": "typed-core",
+      "input": "core",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/bundle/core_version",
+          "value": "0.0.0"
+        }
+      ],
+      "valid": false,
+      "keyword": "const",
+      "error_path": "/bundle/core_version"
+    },
+    {
+      "id": "wrong-integer",
+      "resource": "typed-core",
+      "input": "core",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/property_values/0/integer_value",
+          "value": "3"
+        }
+      ],
+      "valid": false,
+      "keyword": "type",
+      "error_path": "/property_values/0/integer_value"
+    },
+    {
+      "id": "wrong-scalar-kind",
+      "resource": "synthetic-profile",
+      "input": "base",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/properties/0/scalar_kind",
+          "value": "boolean"
+        }
+      ],
+      "valid": false,
+      "keyword": "enum",
+      "error_path": "/properties/0/scalar_kind"
+    }
+  ]
+}
