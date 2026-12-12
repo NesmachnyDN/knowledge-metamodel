@@ -1,0 +1,153 @@
+{
+  "contract": "p1-typed-receipt-research-v1",
+  "pins": {
+    "manifest": "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57",
+    "typed_core": "5b7ecb9162b8c9e02154a2dc481738fc69dc901b4e46b58b1226c2ae79ce0ce1",
+    "profile_schema": "8a0eb2dc98d057f4b3d31bebb06b72685a14994373c9b4de2a8cb82057959b21",
+    "profile": "27450ad8aceb64f90bcb3e4032b2bbbe0b3ed61d6382ee2166ff18d8f39e0242",
+    "handler": "5227838d12483a2ce3fa1de39c3141adf6c6b7b966aa925f724b673fa9eef030",
+    "integrity": "c2a99bea4f0fe4052211730aa4f1c81e3613f2a7a683bd17f74a658784fbb144",
+    "core_fixture": "7cda152a99f520b3b0f7d848d8a343eed6d171537c64befd8ef378cdfb109e9f",
+    "originals_fixture": "51cb96fc4dd9c0ff28fa98c4114a24d999823c412a8147ca7d4e6eb31734e6ed",
+    "typed_authority": "f887eafc5c486ed0b4c8e76122c5bd572050985e25f09c7ade46ef3c33e65bda"
+  },
+  "candidate_sha256": "7d620131c69a907c0ec5e11a313e87138786e00a315063a4f8699ab1b822c56f",
+  "history": {
+    "id": "p1-receipt-history",
+    "sha256": "7401a8328b36a3849c12198d59cf345070d6269fbcbf4c7554aa4038385cbd00"
+  },
+  "contexts": {
+    "full": "cf1410d77cb57e3074add92dc67a0162edec17bc317d05fcdd224d2d9a45f03b",
+    "without-a": "ecce57bbcdd3686a118814612d089ab447ec960f4a1c140c3e5108899e0c6fdf",
+    "without-b": "fd96e704d7618c194a588d96cec82ae2d83a36a97ac739886bdeee5e25c784d0",
+    "wrong-a": "e3100a5edac5e9de9fc08898a6aa0afbe2cb5a8f11b16e623671e6d99e7bbdf1"
+  },
+  "cases": [
+    {
+      "request": {
+        "request_id": "p1-receipt-a-full",
+        "source_id": "urn:kmm:example:p1:source-a",
+        "source_revision_id": "urn:kmm:example:p1:source-a-r1",
+        "fragment_id": "urn:kmm:example:p1:ev-1",
+        "locator": {
+          "kind": "utf8-byte-range",
+          "start": 0,
+          "end": 27
+        }
+      },
+      "actual_context": "full",
+      "trusted_context": "full",
+      "expected_status": "ACCEPT_EXCERPT",
+      "expected_result_sha256": "5d2358fd5c0112a8d7da168b25498dae747e0ed619fdaa437ce7aabba6c3972e",
+      "expected_receipt_sha256": "f60ee22b19219f2fa089ea5275be83d600b20d9ecd67febef35653d0ae47dde2"
+    },
+    {
+      "request": {
+        "request_id": "p1-receipt-b-full",
+        "source_id": "urn:kmm:example:p1:source-b",
+        "source_revision_id": "urn:kmm:example:p1:source-b-r1",
+        "fragment_id": "urn:kmm:example:p1:ev-3",
+        "locator": {
+          "kind": "utf8-byte-range",
+          "start": 0,
+          "end": 27
+        }
+      },
+      "actual_context": "full",
+      "trusted_context": "full",
+      "expected_status": "ACCEPT_EXCERPT",
+      "expected_result_sha256": "5d2358fd5c0112a8d7da168b25498dae747e0ed619fdaa437ce7aabba6c3972e",
+      "expected_receipt_sha256": "018a6dd8ede8f5dd3301a2923255cb6d3a7512e61e56d66547b33223168c3633"
+    },
+    {
+      "request": {
+        "request_id": "p1-receipt-a-unavailable",
+        "source_id": "urn:kmm:example:p1:source-a",
+        "source_revision_id": "urn:kmm:example:p1:source-a-r1",
+        "fragment_id": "urn:kmm:example:p1:ev-1",
+        "locator": {
+          "kind": "utf8-byte-range",
+          "start": 0,
+          "end": 27
+        }
+      },
+      "actual_context": "without-a",
+      "trusted_context": "without-a",
+      "expected_status": "HISTORY_VALID_NO_EXCERPT",
+      "expected_result_sha256": "d1c204848acf53cee7917332c6947a7253da608946c3c3bb3bf3316f0f8c15fb",
+      "expected_receipt_sha256": "6e24f6db34ecf89ba64e458ee975ace16302708c60c843a0e47283b844132a9a"
+    },
+    {
+      "request": {
+        "request_id": "p1-receipt-b-unavailable",
+        "source_id": "urn:kmm:example:p1:source-b",
+        "source_revision_id": "urn:kmm:example:p1:source-b-r1",
+        "fragment_id": "urn:kmm:example:p1:ev-3",
+        "locator": {
+          "kind": "utf8-byte-range",
+          "start": 0,
+          "end": 27
+        }
+      },
+      "actual_context": "without-b",
+      "trusted_context": "without-b",
+      "expected_status": "HISTORY_VALID_NO_EXCERPT",
+      "expected_result_sha256": "d1c204848acf53cee7917332c6947a7253da608946c3c3bb3bf3316f0f8c15fb",
+      "expected_receipt_sha256": "ec76781c5cfe868569433f8ed543a1d3d6c95e7877a46f12fbeb3cef5ac80430"
+    },
+    {
+      "request": {
+        "request_id": "p1-receipt-a-wrong-original",
+        "source_id": "urn:kmm:example:p1:source-a",
+        "source_revision_id": "urn:kmm:example:p1:source-a-r1",
+        "fragment_id": "urn:kmm:example:p1:ev-1",
+        "locator": {
+          "kind": "utf8-byte-range",
+          "start": 0,
+          "end": 27
+        }
+      },
+      "actual_context": "wrong-a",
+      "trusted_context": "wrong-a",
+      "expected_status": "CORE_ORIGINAL_REJECT",
+      "expected_result_sha256": "eb1fdf8acc2c63ba7c6c5b1b27d9360785d473690ef8bbf55b10ca8689d6a758",
+      "expected_receipt_sha256": "18903b4a4bfeba5a4105a98fd21b58b79ca9e8608a6e67c7a666bf03a8888640"
+    },
+    {
+      "request": {
+        "request_id": "p1-receipt-selector-mismatch",
+        "source_id": "urn:kmm:example:p1:source-b",
+        "source_revision_id": "urn:kmm:example:p1:source-b-r1",
+        "fragment_id": "urn:kmm:example:p1:ev-1",
+        "locator": {
+          "kind": "utf8-byte-range",
+          "start": 0,
+          "end": 27
+        }
+      },
+      "actual_context": "full",
+      "trusted_context": "full",
+      "expected_status": "SELECTION_MISMATCH",
+      "expected_result_sha256": "6381a862f880a8679a6ddd7db9bb5e433cdb40595c341c6c135b05eb85c8df1c",
+      "expected_receipt_sha256": "bc5ddca4672310d8f8693e870acc750a4f8f88706a80696ea82854f188ad13d0"
+    },
+    {
+      "request": {
+        "request_id": "p1-receipt-context-mismatch",
+        "source_id": "urn:kmm:example:p1:source-a",
+        "source_revision_id": "urn:kmm:example:p1:source-a-r1",
+        "fragment_id": "urn:kmm:example:p1:ev-1",
+        "locator": {
+          "kind": "utf8-byte-range",
+          "start": 0,
+          "end": 27
+        }
+      },
+      "actual_context": "full",
+      "trusted_context": "without-a",
+      "expected_status": "CONTEXT_PIN_MISMATCH",
+      "expected_result_sha256": "d3b632bedc8c030cdc4977ccf2d646fe810a2f4bf114adacf4427e302a9496a3",
+      "expected_receipt_sha256": "57e695823d318c8947c65e4c6a80b427832750322e831b9689ef6966c8c40531"
+    }
+  ]
+}
