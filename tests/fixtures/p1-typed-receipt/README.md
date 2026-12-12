@@ -71,3 +71,37 @@ refusals. The normal suite exercises both sets with the compiler double
 and refuses mismatched packages before compiler or trusted context access.
 Actual new Ajv outcomes must be recorded separately in the reviewed hosted
 envelope. No detached external, IAC, phase or production trust claim.
+
+## P1.12a — reached-layer receipt trace
+
+The v1 and v2 authority bytes and their exact historical execution trees
+remain unchanged. Authority v2 belongs to
+[3ec5123](https://github.com/NesmachnyDN/knowledge-metamodel/tree/3ec512302fd3e735b3981d65703f0d5f9ef03518)
+and actual [run 48939961523](https://github.com/NesmachnyDN/knowledge-metamodel/actions/runs/48939961523).
+The [P1.12a contract](https://github.com/NesmachnyDN/knowledge-metamodel/issues/3#issuecomment-7646106622)
+and [freeze](https://github.com/NesmachnyDN/knowledge-metamodel/issues/3#issuecomment-7646107162)
+bind authority-v3.json to the unchanged v2 oracle, new handler hash, explicit
+trace expectations and all fourteen new receipt digests. The new research
+receipt contract adds the actual layers array; the result digest is unchanged.
+
+A provisioning operator may pass the optional fifth boolean argument true to
+configurePackageAdmission. The same inlet then returns {result, layers};
+omitting it preserves the prior result API. No request-controlled flag,
+callback, extra validation route or context disclosure is introduced.
+Only the actually reached stages are recorded, in order, as PASS, REJECT
+or UNAVAILABLE. Absence of a suffix means not executed. The embedded
+release guard passing means only that it did not reject an explicitly
+unsupported version; structural validation remains separate. Profile
+admission groups the pin/structure/declaration checks; typed constraints
+group instance checks and property uniqueness. No trace claims are made
+for provisioning exceptions or package rejection before the inlet.
+Trace entries and return arrays are per invocation, not persistent state.
+
+The fourteen fixed receipts include the actual trace, empty for an inlet
+not called. Additional fixed controls cover the seven reached-layer
+cutoffs in both versions, reciprocal actual structural release refusals,
+default result parity and trace isolation. Two compiler-double controls
+cover profile/structure rejection; they are not actual malformed package
+or real compiler evidence. The opt-in runner executes real Ajv for the
+applicable cases only. All actual new qualification, independent detached
+acceptance, P1/IAC exit and production claims remain separate.

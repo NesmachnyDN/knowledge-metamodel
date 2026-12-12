@@ -7,7 +7,8 @@ const hash = (raw) => createHash("sha256").update(raw).digest("hex");
 const digest = (value) => hash(Buffer.from(JSON.stringify(value)));
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url));
 const authorityPin = "6a738c4cc58fac22309b7e81b94b92b2d4ab41b69b702ed9ab4966f6c2ef6b82";
-const currentAuthorityPin = "a1daf9d6cfeb781efd8ad88d6a92470d2ffe5e7d7abfdf0b5b88b06344346335";
+const priorAuthorityPin = "a1daf9d6cfeb781efd8ad88d6a92470d2ffe5e7d7abfdf0b5b88b06344346335";
+const currentAuthorityPin = "619376fe3f5acafe0c3a1173a0f30e44fa398483fa731f63ed2da59ead0d9ba5";
 const packageRoots = {
   retained: "model/p1-resource-identity/",
   explicit: "model/p1-explicit-identities/",
@@ -27,25 +28,36 @@ export function loadReceiptInputs(variant) {
   const oracleBytes = read("tests/fixtures/p1-typed-receipt/authority.json");
   assert.equal(hash(oracleBytes), authorityPin, "historical fixture authority changed");
   const revisionBytes = read("tests/fixtures/p1-typed-receipt/authority-v2.json");
-  assert.equal(hash(revisionBytes), currentAuthorityPin, "current fixture authority changed");
+  assert.equal(hash(revisionBytes), priorAuthorityPin, "prior fixture authority changed");
+  const traceBytes = read("tests/fixtures/p1-typed-receipt/authority-v3.json");
+  assert.equal(hash(traceBytes), currentAuthorityPin, "current fixture authority changed");
   const original = JSON.parse(oracleBytes);
   const revision = JSON.parse(revisionBytes);
+  const trace = JSON.parse(traceBytes);
   assert.equal(revision.authority_version, 2);
   assert.equal(revision.historical_authority_sha256, authorityPin);
+  assert.equal(trace.authority_version, 3);
+  assert.equal(trace.prior_authority_sha256, priorAuthorityPin);
   const selected = revision.variants[variant];
+  const traced = trace.variants[variant];
   assert.equal(selected.outcomes.length, original.cases.length);
+  assert.equal(traced.length, original.cases.length);
   const oracle = {
     ...original,
-    pins: { ...original.pins, ...selected.package_pins, handler: revision.handler_sha256 },
+    contract: trace.receipt_contract,
+    pins: { ...original.pins, ...selected.package_pins, handler: trace.handler_sha256 },
+    layer_paths: trace.layer_paths,
+    cutoffs: trace.cutoffs,
     candidate_sha256: selected.candidate_sha256,
     history: selected.history,
     cases: original.cases.map((row, i) => {
       const expected = selected.outcomes[i];
       assert.equal(row.request.request_id, expected.request_id);
+      assert.equal(row.request.request_id, traced[i].request_id);
       return {
         ...row,
         expected_result_sha256: expected.expected_result_sha256,
-        expected_receipt_sha256: expected.expected_receipt_sha256,
+        expected_receipt_sha256: traced[i].expected_receipt_sha256,
       };
     }),
   };
@@ -100,16 +112,23 @@ function runCase(Ajv, configure, data, row) {
   const selectorMatch = contextMatch && matchesSelection(candidate, request);
   const execute = contextMatch && selectorMatch;
   let result;
+  let layers = [];
   if (execute) {
     const originals = new Map(
       records.map(({ source_revision_id, utf8 }) => [source_revision_id, Buffer.from(utf8)]),
     );
     const before = digest([...originals]);
-    const inlet = configure(Ajv, packageBytes, oracle.pins.manifest, {
-      prior: history.candidate,
-      originals,
-    });
-    result = inlet(candidate, request.fragment_id);
+    const inlet = configure(
+      Ajv,
+      packageBytes,
+      oracle.pins.manifest,
+      {
+        prior: history.candidate,
+        originals,
+      },
+      true,
+    );
+    ({ result, layers } = inlet(candidate, request.fragment_id));
     assert.equal(digest([...originals]), before, "original context mutated");
   } else {
     result = {
@@ -145,8 +164,10 @@ function runCase(Ajv, configure, data, row) {
     inlet: execute ? "EXECUTED" : "NOT_EXECUTED",
     result,
     result_sha256: digest(result),
+    layers,
   };
   assert.equal(result.status, row.expected_status);
+  assert.deepEqual(layers, oracle.layer_paths[row.expected_status]);
   assert.equal(receipt.result_sha256, row.expected_result_sha256);
   assert.equal(digest(receipt), row.expected_receipt_sha256);
   if (result.status !== "ACCEPT_EXCERPT") assert.equal(result.excerpt, null);
@@ -227,24 +248,111 @@ export function checkPackageSubstitutions(configure) {
   }
 }
 
+function trustedContext(data) {
+  return {
+    prior: data.history.candidate,
+    originals: new Map(
+      data.originalContexts.full.map(({ source_revision_id, utf8 }) => [
+        source_revision_id,
+        Buffer.from(utf8),
+      ]),
+    ),
+  };
+}
+
+function checkCutoff(inlet, normal, oracle, candidate, fragment, status) {
+  const before = digest(candidate);
+  const observed = inlet(candidate, fragment);
+  assert.deepEqual(observed, {
+    result: { status, excerpt: null },
+    layers: oracle.cutoffs[status],
+  });
+  assert.deepEqual(normal(candidate, fragment), observed.result);
+  assert.equal(digest(candidate), before);
+  return observed;
+}
+
+/** Fixed earlier negative controls, actual invoked-stage outcomes (not inferred from status). */
+export function checkLayerCutoffs(Ajv, configure, variant) {
+  const data = prepareReceiptData(variant);
+  const { oracle, packageBytes, candidate } = data;
+  const trusted = trustedContext(data);
+  const normal = configure(Ajv, packageBytes, oracle.pins.manifest, trusted);
+  const inlet = configure(Ajv, packageBytes, oracle.pins.manifest, trusted, true);
+  const priorBefore = digest(trusted.prior);
+  const originalsBefore = digest([...trusted.originals]);
+  const controls = [
+    [
+      "EMBEDDED_CORE_VERSION_UNSUPPORTED",
+      (c) => {
+        c.bundle.core_version = "wrong";
+      },
+    ],
+    [
+      "CORE_GRAPH_REJECT",
+      (c) => {
+        c.bundle.claim_revisions[0].object_revision_id = key("missing");
+      },
+    ],
+    [
+      "TYPE_UNDECLARED",
+      (c) => {
+        c.bundle.entity_revisions[0].type_id = key("unlisted");
+      },
+    ],
+    [
+      "PROPERTY_VALUE_DUPLICATE",
+      (c) => {
+        c.property_values.push(c.property_values[0]);
+      },
+    ],
+    [
+      "CORE_HISTORY_REJECT",
+      (c) => {
+        c.bundle.entity_revisions[0].label = "Changed historical bytes";
+      },
+    ],
+    [
+      "TYPED_HISTORY_REJECT",
+      (c) => {
+        c.property_values[0].integer_value = 4;
+      },
+    ],
+  ];
+  for (const [status, mutate] of controls) {
+    const input = structuredClone(candidate);
+    mutate(input);
+    checkCutoff(inlet, normal, oracle, input, key("ev-1"), status);
+  }
+  checkCutoff(inlet, normal, oracle, candidate, key("unknown"), "FRAGMENT_UNAVAILABLE");
+  const first = inlet(candidate, key("ev-1"));
+  assert.deepEqual(first.layers, oracle.layer_paths.ACCEPT_EXCERPT);
+  assert.deepEqual(first.result, normal(candidate, key("ev-1")));
+  first.layers.length = 0;
+  assert.deepEqual(inlet(candidate, key("ev-1")).layers, oracle.layer_paths.ACCEPT_EXCERPT);
+  assert.equal(digest(candidate), oracle.candidate_sha256);
+  assert.equal(digest(trusted.prior), priorBefore);
+  assert.equal(digest([...trusted.originals]), originalsBefore);
+  return controls.length + 1;
+}
+
+/** Compiler-double controls only: unsupported schema/profile compiler results. */
+export function checkCompilerCutoff(Ajv, configure, status) {
+  const data = prepareReceiptData("retained");
+  const { oracle, packageBytes, candidate } = data;
+  const trusted = trustedContext(data);
+  const normal = configure(Ajv, packageBytes, oracle.pins.manifest, trusted);
+  const inlet = configure(Ajv, packageBytes, oracle.pins.manifest, trusted, true);
+  checkCutoff(inlet, normal, oracle, candidate, key("ev-1"), status);
+}
+
 /** Real compiler only: a fixture double cannot establish version structure. */
 export function checkCandidateReleaseBoundaries(Ajv, configure) {
   const versions = ["retained", "explicit"].map(prepareReceiptData);
   for (const [own, other] of [versions, [...versions].reverse()]) {
-    const inlet = configure(Ajv, own.packageBytes, own.oracle.pins.manifest, {
-      prior: own.history.candidate,
-      originals: new Map(
-        own.originalContexts.full.map(({ source_revision_id, utf8 }) => [
-          source_revision_id,
-          Buffer.from(utf8),
-        ]),
-      ),
-    });
-    const before = digest(other.candidate);
-    assert.deepEqual(inlet(other.candidate, key("ev-1")), {
-      status: "TYPED_STRUCTURE_REJECT",
-      excerpt: null,
-    });
-    assert.equal(digest(other.candidate), before);
+    const trusted = trustedContext(own);
+    const normal = configure(Ajv, own.packageBytes, own.oracle.pins.manifest, trusted);
+    const inlet = configure(Ajv, own.packageBytes, own.oracle.pins.manifest, trusted, true);
+    checkCutoff(inlet, normal, own.oracle, other.candidate, key("ev-1"), "TYPED_STRUCTURE_REJECT");
   }
 }

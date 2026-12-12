@@ -8,7 +8,12 @@ import {
   configureSyntheticAdmission,
 } from "../tools/p1-typed-core-admission.mjs";
 import { fixture } from "./p1-core-vectors.mjs";
-import { checkPackageSubstitutions, runTypedReceiptVectors } from "./p1-typed-receipt-vectors.mjs";
+import {
+  checkCompilerCutoff,
+  checkLayerCutoffs,
+  checkPackageSubstitutions,
+  runTypedReceiptVectors,
+} from "./p1-typed-receipt-vectors.mjs";
 import {
   checkArchitectureIdentities,
   checkTypeMembershipBoundary,
@@ -345,4 +350,19 @@ for (const variant of ["retained", "explicit"]) {
 
 test("explicit and retained package substitutions refuse before compiler or trust", () => {
   checkPackageSubstitutions(configurePackageAdmission);
+});
+
+test("actual reached-layer trace, cutoffs and per-call isolation", () => {
+  for (const variant of ["retained", "explicit"])
+    assert.equal(checkLayerCutoffs(compiler([]), configurePackageAdmission, variant), 7);
+  checkCompilerCutoff(
+    compiler([], { profileReject: true }),
+    configurePackageAdmission,
+    "PROFILE_STRUCTURE_REJECT",
+  );
+  checkCompilerCutoff(
+    compiler([], { coreReject: true }),
+    configurePackageAdmission,
+    "TYPED_STRUCTURE_REJECT",
+  );
 });
