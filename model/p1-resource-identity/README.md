@@ -13,8 +13,9 @@ The historical Profile schema only constrains the profile ID structurally
 (nonempty string); release admission is a separate binding check, not a
 claim that structural validation authenticates a profile. No package trust,
 compatibility, distribution, new normative namespace or implicit URI rebinding
-is implied. F-03's 26 proposed allocations remain unactivated pending reserved
-disposition; see [allocation proposal][allocation].
+is implied. The [accepted semantic ID strategy][adr] now selects UUID v4 URNs.
+The [26 reserved allocations](semantic-allocations.json) are pending independent
+review; none is active in the historical typed source or an implicit URI alias.
 
 ## Qualification
 
@@ -40,4 +41,4 @@ these opt-in scripts. No result or independent acceptance is asserted here.
 
 [contract]: https://github.com/NesmachnyDN/knowledge-metamodel/issues/3#issuecomment-7615412631
 [checkpoint]: https://github.com/NesmachnyDN/knowledge-metamodel/issues/3#issuecomment-7615535737
-[allocation]: https://github.com/NesmachnyDN/knowledge-metamodel/issues/3#issuecomment-7615660180
+[adr]: ../../docs/adr/0002-stable-semantic-identifiers.md
