@@ -1,0 +1,130 @@
+id: urn:kmm:research:typed:linkml:0.1.0-typed-candidate.2
+name: kmm_p1_explicit_typed_core_candidate
+version: 0.1.0-typed-candidate.2
+prefixes:
+  linkml: https://w3id.org/linkml/
+  typed: "urn:kmm:research:typed:explicit:element:"
+default_prefix: typed
+default_range: string
+imports:
+  - linkml:types
+  - ../p1-core/core
+classes:
+  TypedEmbeddedCore:
+    is_a: Core
+    slot_usage:
+      core_version:
+        equals_string: 0.1.0-candidate.1
+    class_uri: urn:uuid:d0e0127b-a090-4bbb-b688-1391f6382385
+  TypedCoreCandidate:
+    attributes:
+      candidate_id:
+        range: TypedCandidateId
+        required: true
+        slot_uri: urn:uuid:54d7ff44-fa00-4388-93b0-924faf3fade7
+      candidate_version:
+        range: TypedCandidateVersion
+        required: true
+        slot_uri: urn:uuid:52e29b4b-a238-473d-9df7-973cba9dacdd
+      bundle:
+        range: TypedEmbeddedCore
+        inlined: true
+        required: true
+        slot_uri: urn:uuid:9794f776-c25f-4679-a96d-99e275801f3b
+      property_values:
+        range: TypedPropertyValue
+        multivalued: true
+        inlined: true
+        required: true
+        slot_uri: urn:uuid:c1c367b0-6f6f-4c87-af28-1bbf30a5b2e0
+    class_uri: urn:uuid:cf8bc361-6324-4ab6-9420-9b6e581f6366
+  TypedPropertyValue:
+    attributes:
+      entity_revision_id:
+        required: true
+        pattern: .+
+        slot_uri: urn:uuid:1763ba3b-fe7b-4bca-9b50-a6cc1c896e34
+      property_id:
+        required: true
+        pattern: .+
+        slot_uri: urn:uuid:0c0f835e-5ff8-498b-8aab-005ec035454c
+      integer_value:
+        range: integer
+        required: true
+        minimum_value: -9007199254740991
+        maximum_value: 9007199254740991
+        slot_uri: urn:uuid:7b2de021-4c10-4aaa-ad62-bec6788285a6
+    class_uri: urn:uuid:979a5930-7c48-4a0a-8c7a-3b3274eb9257
+  SyntheticTypedProfile:
+    attributes:
+      profile_id:
+        required: true
+        pattern: .+
+        slot_uri: urn:uuid:9a9ffbcc-79cd-4ef5-bf2a-3cf0aa8433b0
+      types:
+        range: TypeDeclaration
+        multivalued: true
+        inlined: true
+        required: true
+        slot_uri: urn:uuid:e55a2d87-8c72-40ab-a530-745be0888370
+      properties:
+        range: PropertyDeclaration
+        multivalued: true
+        inlined: true
+        required: true
+        slot_uri: urn:uuid:d718f842-24df-4a49-bef0-b523961d89da
+      relations:
+        range: RelationDeclaration
+        multivalued: true
+        inlined: true
+        required: true
+        slot_uri: urn:uuid:bbce5ef1-5c8e-4ad3-bd4a-d8563391342b
+    class_uri: urn:uuid:de0a0cde-ba73-4e40-bc73-b5656f6fe5c0
+  TypeDeclaration:
+    attributes:
+      type_id:
+        required: true
+        pattern: .+
+        slot_uri: urn:uuid:2728550c-1e59-45c0-9d76-d4dcb0899db6
+    class_uri: urn:uuid:1233848c-c6b5-442b-bff5-f44206adc40b
+  PropertyDeclaration:
+    attributes:
+      property_id:
+        required: true
+        pattern: .+
+        slot_uri: urn:uuid:47552030-aa97-4007-87df-96d963643abd
+      owner_type_id:
+        required: true
+        pattern: .+
+        slot_uri: urn:uuid:982d20dc-2f1d-4c11-9141-e1bf6cd037d9
+      scalar_kind:
+        range: SupportedScalarKind
+        required: true
+        slot_uri: urn:uuid:adcc5ea6-b7d8-4f41-8ef7-a65ff0ef4c0c
+    class_uri: urn:uuid:64d082fb-3ec0-41bb-a21e-3d5f1bda1418
+  RelationDeclaration:
+    attributes:
+      relation_type_id:
+        required: true
+        pattern: .+
+        slot_uri: urn:uuid:cd07fb08-e0c1-40d2-9b07-52aad0873657
+      domain_type_id:
+        required: true
+        pattern: .+
+        slot_uri: urn:uuid:9b9599cd-c2c9-4289-bfb2-1e4d466784c2
+      range_type_id:
+        required: true
+        pattern: .+
+        slot_uri: urn:uuid:93ec8f4d-bf3c-4c5f-9573-d620084b1dcf
+    class_uri: urn:uuid:ce65cbc2-9397-402e-ac44-5719aef76b09
+enums:
+  TypedCandidateId:
+    permissible_values:
+      urn:kmm:research:typed:candidate:0.1.0-typed-candidate.2: {}
+  TypedCandidateVersion:
+    permissible_values:
+      0.1.0-typed-candidate.2: {}
+  SupportedScalarKind:
+    permissible_values:
+      integer:
+        meaning: urn:uuid:da9d0cf2-5206-4e4c-9c28-2eb67926b8ab
