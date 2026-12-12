@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import {
   checkCandidateReleaseBoundaries,
+  checkLayerCutoffs,
   checkPackageSubstitutions,
   loadReceiptInputs,
   runTypedReceiptVectors,
@@ -24,6 +25,8 @@ for (const variant of variants) {
   const receipts = runTypedReceiptVectors(Ajv, configurePackageAdmission, variant);
   const hash = createHash("sha256").update(JSON.stringify(receipts)).digest("hex");
   console.log(variant, "7/7 exact typed receipt outcomes", hash);
+  assert.equal(checkLayerCutoffs(Ajv, configurePackageAdmission, variant), 7);
+  console.log(variant, "7/7 layer cutoffs and default-result parity PASS");
 }
 checkCandidateReleaseBoundaries(Ajv, configurePackageAdmission);
 console.log("2/2 reciprocal typed release refusals; exact package substitution refusals PASS");

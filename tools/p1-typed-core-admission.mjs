@@ -60,7 +60,13 @@ function verifiedPackage(bytes, trustedPin) {
 }
 
 /** Consume an exact in-memory byte snapshot; the caller owns the disk admission boundary. */
-export function configurePackageAdmission(Ajv, bytes, trustedManifestPin, trusted) {
+export function configurePackageAdmission(
+  Ajv,
+  bytes,
+  trustedManifestPin,
+  trusted,
+  withTrace = false,
+) {
   const { manifest, members } = verifiedPackage(bytes, trustedManifestPin);
   const ajv = strictRegistry(Ajv);
   for (const raw of members.slice(0, 2)) ajv.addSchema(parseSchema(raw));
@@ -75,6 +81,7 @@ export function configurePackageAdmission(Ajv, bytes, trustedManifestPin, truste
     validateCandidate,
     validateProfile,
     manifest.members[0].sha256,
+    withTrace,
   );
 }
 
@@ -197,39 +204,60 @@ function configureInlet(
   validateCandidate,
   validateProfile,
   schemaPin,
+  withTrace = false,
 ) {
   const prior = structuredClone(trusted.prior);
   const originals = new Map([...trusted.originals].map(([id, raw]) => [id, Buffer.from(raw)]));
   const supported = validateCandidate.schema.$defs.TypedEmbeddedCore.properties.core_version.const;
   if (typeof supported !== "string") throw Error("TYPED_EMBEDDED_CORE_POLICY_MISSING");
   return (candidate, fragmentId) => {
-    const finish = (status, excerpt = null) => ({ status, excerpt });
+    const layers = withTrace ? [] : null;
+    const record = (stage, outcome = "PASS") => layers?.push({ stage, outcome });
+    const finish = (status, excerpt = null, metadata = {}) => {
+      const result = { status, excerpt, ...metadata };
+      return withTrace ? { result, layers } : result;
+    };
+    const stop = (stage, status, outcome = "REJECT") => {
+      record(stage, outcome);
+      return finish(status);
+    };
     const { profile, fault } = verifyProfile(profileBytes, expectedProfilePin, validateProfile);
-    if (fault) return finish(fault);
+    if (fault) return stop("profile-admission", fault);
     const definitions = declare(profile);
-    if (definitions.fault) return finish(definitions.fault);
+    if (definitions.fault) return stop("profile-admission", definitions.fault);
+    record("profile-admission");
     // Identify the incompatible embedded release before touching any evidence or graph input.
     if (unsupportedEmbeddedRelease(candidate, supported))
-      return finish("EMBEDDED_CORE_VERSION_UNSUPPORTED");
-    if (!validateCandidate(candidate)) return finish("TYPED_STRUCTURE_REJECT");
+      return stop("embedded-release-guard", "EMBEDDED_CORE_VERSION_UNSUPPORTED");
+    record("embedded-release-guard");
+    if (!validateCandidate(candidate)) return stop("structure", "TYPED_STRUCTURE_REJECT");
+    record("structure");
     const bundle = candidate.bundle;
-    if (graphFindings(bundle).length) return finish("CORE_GRAPH_REJECT");
+    if (graphFindings(bundle).length) return stop("graph", "CORE_GRAPH_REJECT");
+    record("graph");
     const issue = instanceFinding(candidate, definitions);
-    if (issue) return finish(issue);
+    if (issue) return stop("typed-constraints", issue);
     const values = propertiesByRevision(candidate.property_values);
-    if (!values) return finish("PROPERTY_VALUE_DUPLICATE");
-    if (!preservesKnownHistory(bundle, prior.bundle)) return finish("CORE_HISTORY_REJECT");
-    if (!preservesTypedSample(candidate, values, prior)) return finish("TYPED_HISTORY_REJECT");
+    if (!values) return stop("typed-constraints", "PROPERTY_VALUE_DUPLICATE");
+    record("typed-constraints");
+    if (!preservesKnownHistory(bundle, prior.bundle))
+      return stop("core-history", "CORE_HISTORY_REJECT");
+    record("core-history");
+    if (!preservesTypedSample(candidate, values, prior))
+      return stop("typed-history", "TYPED_HISTORY_REJECT");
+    record("typed-history");
     const fragment = bundle.evidence_fragments.find((row) => row.fragment_id === fragmentId);
-    if (!fragment) return finish("FRAGMENT_UNAVAILABLE");
+    if (!fragment) return stop("fragment-selection", "FRAGMENT_UNAVAILABLE", "UNAVAILABLE");
+    record("fragment-selection");
     const result = resolveOriginal(bundle, originals, fragment);
-    if (result.status === "UNAVAILABLE") return finish("HISTORY_VALID_NO_EXCERPT");
-    if (result.status === "REJECT") return finish("CORE_ORIGINAL_REJECT");
-    return {
-      ...finish("ACCEPT_EXCERPT", result.excerpt),
+    if (result.status === "UNAVAILABLE")
+      return stop("original-resolution", "HISTORY_VALID_NO_EXCERPT", "UNAVAILABLE");
+    if (result.status === "REJECT") return stop("original-resolution", "CORE_ORIGINAL_REJECT");
+    record("original-resolution");
+    return finish("ACCEPT_EXCERPT", result.excerpt, {
       profileId: profile.profile_id,
       profileSha256: expectedProfilePin,
       typedSchemaSha256: schemaPin,
-    };
+    });
   };
 }

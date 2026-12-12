@@ -1,0 +1,370 @@
+{
+  "authority_version": 3,
+  "prior_authority_sha256": "a1daf9d6cfeb781efd8ad88d6a92470d2ffe5e7d7abfdf0b5b88b06344346335",
+  "handler_sha256": "4030d4adfc2d20f9c273a27a08c0421d662d7486e3a8b7f0807b14c05080fd24",
+  "receipt_contract": "p1-typed-receipt-research-v2",
+  "layer_paths": {
+    "ACCEPT_EXCERPT": [
+      {
+        "stage": "profile-admission",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "embedded-release-guard",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "structure",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "graph",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "typed-constraints",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "core-history",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "typed-history",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "fragment-selection",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "original-resolution",
+        "outcome": "PASS"
+      }
+    ],
+    "HISTORY_VALID_NO_EXCERPT": [
+      {
+        "stage": "profile-admission",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "embedded-release-guard",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "structure",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "graph",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "typed-constraints",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "core-history",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "typed-history",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "fragment-selection",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "original-resolution",
+        "outcome": "UNAVAILABLE"
+      }
+    ],
+    "CORE_ORIGINAL_REJECT": [
+      {
+        "stage": "profile-admission",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "embedded-release-guard",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "structure",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "graph",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "typed-constraints",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "core-history",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "typed-history",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "fragment-selection",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "original-resolution",
+        "outcome": "REJECT"
+      }
+    ],
+    "SELECTION_MISMATCH": [],
+    "CONTEXT_PIN_MISMATCH": []
+  },
+  "cutoffs": {
+    "PROFILE_STRUCTURE_REJECT": [
+      {
+        "stage": "profile-admission",
+        "outcome": "REJECT"
+      }
+    ],
+    "EMBEDDED_CORE_VERSION_UNSUPPORTED": [
+      {
+        "stage": "profile-admission",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "embedded-release-guard",
+        "outcome": "REJECT"
+      }
+    ],
+    "TYPED_STRUCTURE_REJECT": [
+      {
+        "stage": "profile-admission",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "embedded-release-guard",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "structure",
+        "outcome": "REJECT"
+      }
+    ],
+    "CORE_GRAPH_REJECT": [
+      {
+        "stage": "profile-admission",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "embedded-release-guard",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "structure",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "graph",
+        "outcome": "REJECT"
+      }
+    ],
+    "TYPE_UNDECLARED": [
+      {
+        "stage": "profile-admission",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "embedded-release-guard",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "structure",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "graph",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "typed-constraints",
+        "outcome": "REJECT"
+      }
+    ],
+    "PROPERTY_VALUE_DUPLICATE": [
+      {
+        "stage": "profile-admission",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "embedded-release-guard",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "structure",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "graph",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "typed-constraints",
+        "outcome": "REJECT"
+      }
+    ],
+    "CORE_HISTORY_REJECT": [
+      {
+        "stage": "profile-admission",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "embedded-release-guard",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "structure",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "graph",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "typed-constraints",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "core-history",
+        "outcome": "REJECT"
+      }
+    ],
+    "TYPED_HISTORY_REJECT": [
+      {
+        "stage": "profile-admission",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "embedded-release-guard",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "structure",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "graph",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "typed-constraints",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "core-history",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "typed-history",
+        "outcome": "REJECT"
+      }
+    ],
+    "FRAGMENT_UNAVAILABLE": [
+      {
+        "stage": "profile-admission",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "embedded-release-guard",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "structure",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "graph",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "typed-constraints",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "core-history",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "typed-history",
+        "outcome": "PASS"
+      },
+      {
+        "stage": "fragment-selection",
+        "outcome": "UNAVAILABLE"
+      }
+    ]
+  },
+  "variants": {
+    "retained": [
+      {
+        "request_id": "p1-receipt-a-full",
+        "expected_receipt_sha256": "0c3b57c283acd36d78f53ad8154efbdc267a8950f0ee9d54a5af23805165b1fe"
+      },
+      {
+        "request_id": "p1-receipt-b-full",
+        "expected_receipt_sha256": "cfa8255b253285788010841b0ff67b058deab8caac2aa778676696a2d41a34d3"
+      },
+      {
+        "request_id": "p1-receipt-a-unavailable",
+        "expected_receipt_sha256": "91c7dde403fba68693c3a9bc53134de3b845167a3f814b1ed57b2e443c2a77b4"
+      },
+      {
+        "request_id": "p1-receipt-b-unavailable",
+        "expected_receipt_sha256": "b57219822ea0cf3249b624274a9939f234d9f6625cbec72c7105eda5a27d260d"
+      },
+      {
+        "request_id": "p1-receipt-a-wrong-original",
+        "expected_receipt_sha256": "741c60defaa6cc3a69d990f109d75df1010ea7a400bf28ddbc5c91b499a7bc54"
+      },
+      {
+        "request_id": "p1-receipt-selector-mismatch",
+        "expected_receipt_sha256": "05e1a935ed0b40b6a82e30c255fc0eed099b3fd427d6fdffee8eaa6ef6dc552c"
+      },
+      {
+        "request_id": "p1-receipt-context-mismatch",
+        "expected_receipt_sha256": "4a49a95077e40cd1d46d11327d0e93c7907d48075c14d94339e20d9be8a8dca3"
+      }
+    ],
+    "explicit": [
+      {
+        "request_id": "p1-receipt-a-full",
+        "expected_receipt_sha256": "d482d45cede8c46ea4e19c98933836b1aa5a10597db05c28701ba414e465b0f3"
+      },
+      {
+        "request_id": "p1-receipt-b-full",
+        "expected_receipt_sha256": "1aee8c084118804a66e13658fb1e43ab92336b53e0d7fd7129b3940c90eaa9fe"
+      },
+      {
+        "request_id": "p1-receipt-a-unavailable",
+        "expected_receipt_sha256": "17ca9adc3066917dcd05d81147e2a71eb63c2e819c13613cc4c1458cadcb2968"
+      },
+      {
+        "request_id": "p1-receipt-b-unavailable",
+        "expected_receipt_sha256": "3fe343d917fb06b18a60fe92577fb8a2b58ee7b99a783e204a19f1d3cd363019"
+      },
+      {
+        "request_id": "p1-receipt-a-wrong-original",
+        "expected_receipt_sha256": "f81b24dbe685a3b9a8860daa3e33ae688f75428f57cc723ab07df32dad60f3be"
+      },
+      {
+        "request_id": "p1-receipt-selector-mismatch",
+        "expected_receipt_sha256": "4dce8ba0438902f7b6b199e3e737a150d5b87eef8346f62d8a931fee979fd4f5"
+      },
+      {
+        "request_id": "p1-receipt-context-mismatch",
+        "expected_receipt_sha256": "377e5761d63aee6c2b2c659cbe0692e21f42a2567e1e3fcc093a0f9506ec7d03"
+      }
+    ]
+  }
+}
