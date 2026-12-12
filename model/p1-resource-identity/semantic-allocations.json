@@ -1,0 +1,141 @@
+{
+  "status": "reserved-pending-independent-review",
+  "decision": "https://github.com/NesmachnyDN/knowledge-metamodel/issues/3#issuecomment-7640614562",
+  "source": {
+    "path": "model/p1-typed-core/typed.yaml",
+    "sha256": "d66c69565c1285022add2e67bd6905bd534f331360714438c1f07cecd8cedc01",
+    "git_blob": "c3162998a913b07499e459b2a20039d152ff44e1"
+  },
+  "allocations": [
+    {
+      "kind": "class",
+      "declaration": "TypedEmbeddedCore",
+      "reserved_id": "urn:uuid:d0e0127b-a090-4bbb-b688-1391f6382385"
+    },
+    {
+      "kind": "class",
+      "declaration": "TypedCoreCandidate",
+      "reserved_id": "urn:uuid:cf8bc361-6324-4ab6-9420-9b6e581f6366"
+    },
+    {
+      "kind": "class",
+      "declaration": "TypedPropertyValue",
+      "reserved_id": "urn:uuid:979a5930-7c48-4a0a-8c7a-3b3274eb9257"
+    },
+    {
+      "kind": "class",
+      "declaration": "SyntheticTypedProfile",
+      "reserved_id": "urn:uuid:de0a0cde-ba73-4e40-bc73-b5656f6fe5c0"
+    },
+    {
+      "kind": "class",
+      "declaration": "TypeDeclaration",
+      "reserved_id": "urn:uuid:1233848c-c6b5-442b-bff5-f44206adc40b"
+    },
+    {
+      "kind": "class",
+      "declaration": "PropertyDeclaration",
+      "reserved_id": "urn:uuid:64d082fb-3ec0-41bb-a21e-3d5f1bda1418"
+    },
+    {
+      "kind": "class",
+      "declaration": "RelationDeclaration",
+      "reserved_id": "urn:uuid:ce65cbc2-9397-402e-ac44-5719aef76b09"
+    },
+    {
+      "kind": "slot",
+      "declaration": "TypedCoreCandidate.candidate_id",
+      "reserved_id": "urn:uuid:54d7ff44-fa00-4388-93b0-924faf3fade7"
+    },
+    {
+      "kind": "slot",
+      "declaration": "TypedCoreCandidate.candidate_version",
+      "reserved_id": "urn:uuid:52e29b4b-a238-473d-9df7-973cba9dacdd"
+    },
+    {
+      "kind": "slot",
+      "declaration": "TypedCoreCandidate.bundle",
+      "reserved_id": "urn:uuid:9794f776-c25f-4679-a96d-99e275801f3b"
+    },
+    {
+      "kind": "slot",
+      "declaration": "TypedCoreCandidate.property_values",
+      "reserved_id": "urn:uuid:c1c367b0-6f6f-4c87-af28-1bbf30a5b2e0"
+    },
+    {
+      "kind": "slot",
+      "declaration": "TypedPropertyValue.entity_revision_id",
+      "reserved_id": "urn:uuid:1763ba3b-fe7b-4bca-9b50-a6cc1c896e34"
+    },
+    {
+      "kind": "slot",
+      "declaration": "TypedPropertyValue.property_id",
+      "reserved_id": "urn:uuid:0c0f835e-5ff8-498b-8aab-005ec035454c"
+    },
+    {
+      "kind": "slot",
+      "declaration": "TypedPropertyValue.integer_value",
+      "reserved_id": "urn:uuid:7b2de021-4c10-4aaa-ad62-bec6788285a6"
+    },
+    {
+      "kind": "slot",
+      "declaration": "SyntheticTypedProfile.profile_id",
+      "reserved_id": "urn:uuid:9a9ffbcc-79cd-4ef5-bf2a-3cf0aa8433b0"
+    },
+    {
+      "kind": "slot",
+      "declaration": "SyntheticTypedProfile.types",
+      "reserved_id": "urn:uuid:e55a2d87-8c72-40ab-a530-745be0888370"
+    },
+    {
+      "kind": "slot",
+      "declaration": "SyntheticTypedProfile.properties",
+      "reserved_id": "urn:uuid:d718f842-24df-4a49-bef0-b523961d89da"
+    },
+    {
+      "kind": "slot",
+      "declaration": "SyntheticTypedProfile.relations",
+      "reserved_id": "urn:uuid:bbce5ef1-5c8e-4ad3-bd4a-d8563391342b"
+    },
+    {
+      "kind": "slot",
+      "declaration": "TypeDeclaration.type_id",
+      "reserved_id": "urn:uuid:2728550c-1e59-45c0-9d76-d4dcb0899db6"
+    },
+    {
+      "kind": "slot",
+      "declaration": "PropertyDeclaration.property_id",
+      "reserved_id": "urn:uuid:47552030-aa97-4007-87df-96d963643abd"
+    },
+    {
+      "kind": "slot",
+      "declaration": "PropertyDeclaration.owner_type_id",
+      "reserved_id": "urn:uuid:982d20dc-2f1d-4c11-9141-e1bf6cd037d9"
+    },
+    {
+      "kind": "slot",
+      "declaration": "PropertyDeclaration.scalar_kind",
+      "reserved_id": "urn:uuid:adcc5ea6-b7d8-4f41-8ef7-a65ff0ef4c0c"
+    },
+    {
+      "kind": "slot",
+      "declaration": "RelationDeclaration.relation_type_id",
+      "reserved_id": "urn:uuid:cd07fb08-e0c1-40d2-9b07-52aad0873657"
+    },
+    {
+      "kind": "slot",
+      "declaration": "RelationDeclaration.domain_type_id",
+      "reserved_id": "urn:uuid:9b9599cd-c2c9-4289-bfb2-1e4d466784c2"
+    },
+    {
+      "kind": "slot",
+      "declaration": "RelationDeclaration.range_type_id",
+      "reserved_id": "urn:uuid:93ec8f4d-bf3c-4c5f-9573-d620084b1dcf"
+    },
+    {
+      "kind": "enum-meaning",
+      "declaration": "SupportedScalarKind.integer",
+      "reserved_id": "urn:uuid:da9d0cf2-5206-4e4c-9c28-2eb67926b8ab"
+    }
+  ]
+}
