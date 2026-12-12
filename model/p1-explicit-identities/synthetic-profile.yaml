@@ -1,0 +1,10 @@
+id: urn:kmm:research:resource:synthetic-profile:0.1.0-resource-candidate.2
+name: kmm_p1_explicit_resource_synthetic_profile
+version: 0.1.0-resource-candidate.2
+prefixes:
+  linkml: https://w3id.org/linkml/
+  typed: "urn:kmm:research:typed:explicit:element:"
+default_prefix: typed
+default_range: string
+imports:
+  - typed
