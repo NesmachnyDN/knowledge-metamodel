@@ -1,0 +1,14 @@
+/** Actual opt-in Ajv run for the separately versioned architecture profile. */
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { checkArchitectureIdentities, runArchitectureVectors } from "./p2-architecture-vectors.mjs";
+
+const [, , lock] = process.argv;
+if (!lock || process.argv.length !== 3) throw Error("Pass the prepared P0 locked Node directory");
+const deps = createRequire(resolve(lock, "package.json"));
+assert.equal(deps("ajv/package.json").version, "8.20.0");
+const Ajv = deps("ajv/dist/2019").default;
+checkArchitectureIdentities();
+assert.equal(runArchitectureVectors(Ajv, true), 19);
+console.log("19/19 exact architecture profile outcomes including two actual structural negatives");

@@ -1,0 +1,45 @@
+{
+  "status": "synthetic-research-only",
+  "contract": "p1.9a-exact-byte-admission",
+  "core": {
+    "series": "urn:kmm:research:core-series:01",
+    "release": "urn:kmm:research:typed:candidate:0.1.0-typed-candidate.1",
+    "version": "0.1.0-typed-candidate.1",
+    "embedded_version": "0.1.0-candidate.1",
+    "resource": "urn:kmm:research:resource:typed-core:0.1.0-resource-candidate.1"
+  },
+  "profile": {
+    "series": "urn:kmm:research:architecture-profile-series:01",
+    "release": "urn:kmm:research:architecture-profile:0.1.0-candidate.1",
+    "version": "0.1.0-candidate.1",
+    "resource": "urn:kmm:research:resource:synthetic-profile:0.1.0-resource-candidate.1"
+  },
+  "runtime_imports": [],
+  "required_layers": ["structure"],
+  "compatibility": {
+    "core_to_profile": "unknown-not-claimed",
+    "profile_to_core": "unknown-not-claimed"
+  },
+  "members": [
+    {
+      "path": "typed-core.json",
+      "sha256": "5b7ecb9162b8c9e02154a2dc481738fc69dc901b4e46b58b1226c2ae79ce0ce1",
+      "resource": "urn:kmm:research:resource:typed-core:0.1.0-resource-candidate.1",
+      "root": "TypedCoreCandidate",
+      "dialect": "https://json-schema.org/draft/2019-09/schema"
+    },
+    {
+      "path": "synthetic-profile.json",
+      "sha256": "8a0eb2dc98d057f4b3d31bebb06b72685a14994373c9b4de2a8cb82057959b21",
+      "resource": "urn:kmm:research:resource:synthetic-profile:0.1.0-resource-candidate.1",
+      "root": "SyntheticTypedProfile",
+      "dialect": "https://json-schema.org/draft/2019-09/schema"
+    },
+    {
+      "path": "profile-base.json",
+      "sha256": "4f1a1aa57de9b32373e88731015306c4a18ee7f94cd30db8b4fbad8bd0f871ba",
+      "resource": "urn:kmm:research:resource:synthetic-profile:0.1.0-resource-candidate.1",
+      "root": "SyntheticTypedProfile"
+    }
+  ]
+}

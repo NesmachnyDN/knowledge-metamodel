@@ -16,6 +16,14 @@ _MEMBERS = (
 )
 
 
+ARCHITECTURE_MANIFEST_SHA256 = "5c16afc1249f1518020c5efcb99c4f0b8484e8b23213dd9b1df0a4dc3e8d00b8"
+_ARCHITECTURE_MEMBERS = (
+    *_MEMBERS[:2],
+    ("profile-base.json", "4f1a1aa57de9b32373e88731015306c4a18ee7f94cd30db8b4fbad8bd0f871ba"),
+)
+_SUPPORTED = {MANIFEST_SHA256: _MEMBERS, ARCHITECTURE_MANIFEST_SHA256: _ARCHITECTURE_MEMBERS}
+
+
 class AdmissionError(ValueError):
     """Explicit failure code and offending entry, without partial member bytes."""
 
@@ -91,10 +99,11 @@ def admit(package: Path, trusted_manifest_sha256: str | None) -> AdmittedPackage
         digest = sha256(raw).hexdigest()
         if digest != trusted_manifest_sha256:
             raise AdmissionError("MANIFEST_DIGEST_MISMATCH", MANIFEST_FILE)
-        if digest != MANIFEST_SHA256:
+        pins = _SUPPORTED.get(digest)
+        if pins is None:
             raise AdmissionError("UNSUPPORTED_MANIFEST", MANIFEST_FILE)
-        # The frozen digest admits one serialization only, including whitespace.
+        # Each supported digest admits one serialization only, including whitespace.
         # No untrusted JSON parsing or manifest-derived path interpretation is needed.
-        return _read_members(directory, _MEMBERS)
+        return _read_members(directory, pins)
     finally:
         os.close(directory)

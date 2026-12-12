@@ -118,7 +118,7 @@ entry point. Supply the manifest and three exact Buffer snapshots as
 manifest, typedCore, syntheticProfile and profileBase. The caller owns
 bounded disk reads; the earlier Python inlet is the qualified local file
 admission boundary, and this API never reads paths supplied by the caller.
-It verifies the explicit manifest pin and fixed supported manifest before
+It verifies the explicit manifest pin and a fixed supported manifest before
 consuming members, then snapshots and verifies every member before
 creating a strict Ajv registry with the two distinct resource IDs.
 The caller supplies separately trusted prior history and original bytes;
@@ -130,6 +130,8 @@ The normal unit suite uses an explicit compiler double for ordering,
 refusal, immutable snapshot and layer regression checks, not a real schema
 compiler. The existing opt-in locked Ajv command in model/p1-typed-core/README.md
 also checks parity with the retained package for 18 applicable outcomes
-(including the embedded release refusal). This new execution still requires
-the separate approved offline hosted qualification envelope. No detached
-consumer or production trust claim follows from the unit tests or P1.9b.
+(including the embedded release refusal). The [P1.9c one-off hosted run](https://github.com/NesmachnyDN/knowledge-metamodel/actions/runs/48928747401)
+passed all 24 historical outcomes and 18 retained-package parity outcomes on
+actual Ajv 8.20.0, with owned scratch removed. No detached consumer or
+production trust claim follows from that run. The separate P2a architecture
+profile has its own supported manifest and qualification scope.
