@@ -1,0 +1,100 @@
+"""P1.9a frozen research package byte admission; no semantic validation."""
+
+import os
+import stat
+from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path
+
+from tools.p1_local_pin import HEX_DIGEST, MANIFEST_FILE, MANIFEST_LIMIT, MEMBER_LIMIT
+
+MANIFEST_SHA256 = "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57"
+_MEMBERS = (
+    ("typed-core.json", "5b7ecb9162b8c9e02154a2dc481738fc69dc901b4e46b58b1226c2ae79ce0ce1"),
+    ("synthetic-profile.json", "8a0eb2dc98d057f4b3d31bebb06b72685a14994373c9b4de2a8cb82057959b21"),
+    ("profile-base.json", "27450ad8aceb64f90bcb3e4032b2bbbe0b3ed61d6382ee2166ff18d8f39e0242"),
+)
+
+
+class AdmissionError(ValueError):
+    """Explicit failure code and offending entry, without partial member bytes."""
+
+    def __init__(self, code: str, entry: str) -> None:
+        self.code = code
+        self.entry = entry
+        super().__init__(f"{code}: {entry}")
+
+
+@dataclass(frozen=True, slots=True)
+class AdmittedPackage:
+    typed_core: bytes
+    synthetic_profile: bytes
+    profile_base: bytes
+
+
+def _read_flat(directory: int, name: str, limit: int) -> bytes:
+    """Read an opened regular file without following links or blocking on FIFOs."""
+    if not name or name in {".", ".."} or "/" in name or "\\" in name or "\0" in name:
+        raise AdmissionError("UNSUPPORTED_MEMBER_PATH", name)
+    try:
+        descriptor = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        try:
+            info = os.fstat(descriptor)
+            if not stat.S_ISREG(info.st_mode):
+                raise AdmissionError("NOT_REGULAR_FILE", name)
+            if info.st_size > limit:
+                raise AdmissionError("FILE_TOO_LARGE", name)
+            with os.fdopen(descriptor, "rb", closefd=False) as stream:
+                raw = stream.read(limit + 1)
+        finally:
+            os.close(descriptor)
+    except OSError as error:
+        raise AdmissionError("FILE_UNAVAILABLE", name) from error
+    if len(raw) > limit:
+        raise AdmissionError("FILE_TOO_LARGE", name)
+    return raw
+
+
+def _read_members(directory: int, pins: tuple[tuple[str, str], ...]) -> AdmittedPackage:
+    """Private mechanism: synthetic pins in unit tests confer no public policy override."""
+    if tuple(name for name, _ in pins) != tuple(name for name, _ in _MEMBERS):
+        raise AdmissionError("UNSUPPORTED_MEMBER_SET", "members")
+    members = []
+    for name, digest in pins:
+        raw = _read_flat(directory, name, MEMBER_LIMIT)
+        if sha256(raw).hexdigest() != digest:
+            raise AdmissionError("MEMBER_DIGEST_MISMATCH", name)
+        members.append(raw)
+    return AdmittedPackage(*members)
+
+
+def admit(package: Path, trusted_manifest_sha256: str | None) -> AdmittedPackage:
+    """Return all three pinned byte strings or raise AdmissionError.
+
+    The caller must trust the directory's parent path (including its ancestors).
+    POSIX no-follow directory-relative opens protect the package root and entries;
+    there is no portable fallback that weakens these checks. No parser, consumer,
+    validator, resolver, or issuer authentication is invoked.
+    """
+    if not isinstance(trusted_manifest_sha256, str) or not HEX_DIGEST.fullmatch(
+        trusted_manifest_sha256
+    ):
+        raise AdmissionError("MISSING_TRUST_PIN", MANIFEST_FILE)
+    if not all(hasattr(os, flag) for flag in ("O_NOFOLLOW", "O_DIRECTORY", "O_NONBLOCK")):
+        raise AdmissionError("UNSUPPORTED_PLATFORM", "package")
+    try:
+        directory = os.open(package, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError as error:
+        raise AdmissionError("PACKAGE_UNAVAILABLE", "package") from error
+    try:
+        raw = _read_flat(directory, MANIFEST_FILE, MANIFEST_LIMIT)
+        digest = sha256(raw).hexdigest()
+        if digest != trusted_manifest_sha256:
+            raise AdmissionError("MANIFEST_DIGEST_MISMATCH", MANIFEST_FILE)
+        if digest != MANIFEST_SHA256:
+            raise AdmissionError("UNSUPPORTED_MANIFEST", MANIFEST_FILE)
+        # The frozen digest admits one serialization only, including whitespace.
+        # No untrusted JSON parsing or manifest-derived path interpretation is needed.
+        return _read_members(directory, _MEMBERS)
+    finally:
+        os.close(directory)
