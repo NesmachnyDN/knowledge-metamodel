@@ -1,0 +1,9 @@
+id: urn:kmm:research:resource:typed-core:0.1.0-resource-candidate.1
+name: kmm_p1_resource_typed_core
+version: 0.1.0-resource-candidate.1
+prefixes:
+  linkml: https://w3id.org/linkml/
+  typed: "urn:kmm:research:typed:element:"
+default_prefix: typed
+default_range: string
+imports: [../p1-typed-core/typed]
