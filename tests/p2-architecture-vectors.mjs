@@ -180,6 +180,16 @@ export function runArchitectureVectors(Ajv, realCompiler = false) {
   return cases.length + 7;
 }
 
+/** Type membership is not a claim; omission is not proof of absence either. */
+export function checkTypeMembershipBoundary(Ajv) {
+  const result = run(Ajv, (candidate) => {
+    candidate.bundle.claim_revisions = [];
+  });
+  assert.deepEqual(result, run(Ajv));
+  // run() also proves input, prior and originals remain byte-for-byte unchanged.
+  // This is an excerpt resolution result, never a materialized relation or truth claim.
+}
+
 export function checkArchitectureIdentities() {
   const profile = JSON.parse(architecturePackage().profileBase);
   const allocations = JSON.parse(read("../model/p1-resource-identity/semantic-allocations.json"));
