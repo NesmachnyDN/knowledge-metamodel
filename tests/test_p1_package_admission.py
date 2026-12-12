@@ -279,3 +279,83 @@ class PackageAdmissionTests(unittest.TestCase):
         profile_path.write_bytes(profile)
         with self.assertRaisesRegex(admission.AdmissionError, "MEMBER_DIGEST_MISMATCH"):
             admission.admit(self.package, admission.MANIFEST_SHA256)
+
+    def test_explicit_revision_exact_policy(self) -> None:
+        explicit = ROOT / "model/p1-explicit-identities"
+        retained = ROOT / "model/p1-resource-identity"
+        raw = (explicit / "manifest.json").read_bytes()
+        manifest_pin = admission.EXPLICIT_MANIFEST_SHA256
+        self.assertEqual(sha256(raw).hexdigest(), manifest_pin)
+        manifest = json.loads(raw)
+        expected = json.loads(MANIFEST)
+        expected["core"]["release"] = "urn:kmm:research:typed:candidate:0.1.0-typed-candidate.2"
+        expected["core"]["version"] = "0.1.0-typed-candidate.2"
+        for section, name in (("core", "typed-core"), ("profile", "synthetic-profile")):
+            expected[section]["resource"] = (
+                f"urn:kmm:research:resource:{name}:0.1.0-resource-candidate.2"
+            )
+        for i, section in enumerate(("core", "profile", "profile")):
+            expected["members"][i]["resource"] = expected[section]["resource"]
+        for i, (name, pin) in enumerate(admission._EXPLICIT_MEMBERS[:2]):
+            expected["members"][i]["sha256"] = pin
+            current = (explicit / name).read_bytes()
+            self.assertEqual(sha256(current).hexdigest(), pin)
+            schema = json.loads(current)
+            old_schema = json.loads((retained / name).read_bytes())
+            for key in ("$id", "title", "version"):
+                old_schema[key] = schema[key]
+            old_schema["$defs"]["TypedCandidateId"]["enum"] = [expected["core"]["release"]]
+            old_schema["$defs"]["TypedCandidateVersion"]["enum"] = [expected["core"]["version"]]
+            self.assertEqual(schema, old_schema)
+            self.assertEqual(schema["$id"], expected["members"][i]["resource"])
+            self.assertEqual(schema["$schema"], expected["members"][i]["dialect"])
+            self.assertEqual(schema["version"], "0.1.0-resource-candidate.2")
+            self.assertIn(expected["members"][i]["root"], schema["$defs"])
+        self.assertEqual(manifest, expected)
+        self.assertFalse((explicit / NAMES[2]).exists())
+
+    def test_explicit_revision_cross_version_refusals(self) -> None:
+        explicit = ROOT / "model/p1-explicit-identities"
+        retained = ROOT / "model/p1-resource-identity"
+        architecture = ROOT / "profiles/architecture"
+        raw = (explicit / "manifest.json").read_bytes()
+        manifest_pin = admission.EXPLICIT_MANIFEST_SHA256
+        manifest_path = self.package / "manifest.json"
+        new_members = [(explicit / name).read_bytes() for name in NAMES[:2]] + [PROFILE]
+        old_members = [(retained / name).read_bytes() for name in NAMES]
+        versions = (
+            (raw, manifest_pin, new_members),
+            (MANIFEST, admission.MANIFEST_SHA256, old_members),
+        )
+        for (envelope, pin, members), (_, other_pin, other_members) in (
+            versions,
+            versions[::-1],
+        ):
+            manifest_path.write_bytes(envelope)
+            for name, value in zip(NAMES, members, strict=True):
+                (self.package / name).write_bytes(value)
+            self.assertEqual(
+                admission.admit(self.package, pin), admission.AdmittedPackage(*members)
+            )
+            with self.assertRaisesRegex(admission.AdmissionError, "MANIFEST_DIGEST_MISMATCH"):
+                admission.admit(self.package, other_pin)
+            repinned = envelope + b"\n"
+            manifest_path.write_bytes(repinned)
+            with self.assertRaisesRegex(admission.AdmissionError, "UNSUPPORTED_MANIFEST"):
+                admission.admit(self.package, sha256(repinned).hexdigest())
+            manifest_path.write_bytes(envelope)
+            for i, name in enumerate(NAMES[:2]):
+                path = self.package / name
+                path.write_bytes(other_members[i])
+                with self.assertRaises(admission.AdmissionError) as refusal:
+                    admission.admit(self.package, pin)
+                self.assertEqual(refusal.exception.code, "MEMBER_DIGEST_MISMATCH")
+                self.assertEqual(refusal.exception.entry, name)
+                path.write_bytes(members[i])
+
+        manifest_path.write_bytes(raw)
+        for name, value in zip(NAMES, new_members, strict=True):
+            (self.package / name).write_bytes(value)
+        (self.package / NAMES[2]).write_bytes((architecture / NAMES[2]).read_bytes())
+        with self.assertRaisesRegex(admission.AdmissionError, "MEMBER_DIGEST_MISMATCH"):
+            admission.admit(self.package, manifest_pin)
