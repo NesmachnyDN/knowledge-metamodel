@@ -8,7 +8,11 @@ import {
   configureSyntheticAdmission,
 } from "../tools/p1-typed-core-admission.mjs";
 import { fixture } from "./p1-core-vectors.mjs";
-import { checkArchitectureIdentities, runArchitectureVectors } from "./p2-architecture-vectors.mjs";
+import {
+  checkArchitectureIdentities,
+  checkTypeMembershipBoundary,
+  runArchitectureVectors,
+} from "./p2-architecture-vectors.mjs";
 
 const MANIFEST_PIN = "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57";
 const CORE_PIN = "5b7ecb9162b8c9e02154a2dc481738fc69dc901b4e46b58b1226c2ae79ce0ce1";
@@ -311,4 +315,8 @@ test("legacy profile pin refusals and exact duplicate/conflict controls remain s
 test("minimal architecture profile uses a distinct exact package and the same layered inlet", () => {
   checkArchitectureIdentities();
   assert.equal(runArchitectureVectors(compiler([])), 17);
+});
+
+test("architecture type membership does not require or generate a relation", () => {
+  checkTypeMembershipBoundary(compiler([]));
 });
