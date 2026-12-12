@@ -1,0 +1,89 @@
+{
+  "candidate_id": "urn:kmm:research:typed:candidate:0.1.0-typed-candidate.1",
+  "candidate_version": "0.1.0-typed-candidate.1",
+  "bundle": {
+    "core_version": "0.1.0-candidate.1",
+    "entity_revisions": [
+      {
+        "entity_id": "urn:kmm:example:p2:application",
+        "revision_id": "urn:kmm:example:p2:application-r1",
+        "type_id": "urn:uuid:3d4c74ef-58f4-4b55-847f-e3608a8223fd",
+        "label": "Customer Service"
+      },
+      {
+        "entity_id": "urn:kmm:example:p2:interface",
+        "revision_id": "urn:kmm:example:p2:interface-r1",
+        "type_id": "urn:uuid:a04c0b9e-707f-49c5-9390-bea22a8911fb",
+        "label": "Customer API"
+      },
+      {
+        "entity_id": "urn:kmm:example:p2:data",
+        "revision_id": "urn:kmm:example:p2:data-r1",
+        "type_id": "urn:uuid:a2bf1ea1-345a-4488-9851-2d78f46d867d",
+        "label": "Customer record"
+      }
+    ],
+    "source_revisions": [
+      {
+        "source_id": "urn:kmm:example:p2:source",
+        "revision_id": "urn:kmm:example:p2:source-r1",
+        "sha256": "8355b256225cee32e0c22471a6e3afabae9fdf36bb6692260628b075f218d3e3"
+      }
+    ],
+    "evidence_fragments": [
+      {
+        "fragment_id": "urn:kmm:example:p2:ev-1",
+        "source_revision_id": "urn:kmm:example:p2:source-r1",
+        "locator": {
+          "kind": "utf8-byte-range",
+          "start": 0,
+          "end": 53
+        }
+      },
+      {
+        "fragment_id": "urn:kmm:example:p2:ev-2",
+        "source_revision_id": "urn:kmm:example:p2:source-r1",
+        "locator": {
+          "kind": "utf8-byte-range",
+          "start": 54,
+          "end": 96
+        }
+      }
+    ],
+    "claim_revisions": [
+      {
+        "claim_id": "urn:kmm:example:p2:exposes",
+        "revision_id": "urn:kmm:example:p2:exposes-r1",
+        "subject_revision_id": "urn:kmm:example:p2:application-r1",
+        "relation_type_id": "urn:uuid:30e0ffb6-5a31-45a4-8e51-6fb48e97c922",
+        "object_revision_id": "urn:kmm:example:p2:interface-r1",
+        "evidence": [
+          {
+            "fragment_id": "urn:kmm:example:p2:ev-1",
+            "stance": "supports"
+          }
+        ]
+      },
+      {
+        "claim_id": "urn:kmm:example:p2:reads",
+        "revision_id": "urn:kmm:example:p2:reads-r1",
+        "subject_revision_id": "urn:kmm:example:p2:application-r1",
+        "relation_type_id": "urn:uuid:01e8fb1d-acb5-4c2c-8bae-55b8d3b8a398",
+        "object_revision_id": "urn:kmm:example:p2:data-r1",
+        "evidence": [
+          {
+            "fragment_id": "urn:kmm:example:p2:ev-2",
+            "stance": "supports"
+          }
+        ]
+      }
+    ]
+  },
+  "property_values": [
+    {
+      "entity_revision_id": "urn:kmm:example:p2:application-r1",
+      "property_id": "urn:uuid:106e547d-1fbc-4c72-8f69-91beec2c3568",
+      "integer_value": 1
+    }
+  ]
+}

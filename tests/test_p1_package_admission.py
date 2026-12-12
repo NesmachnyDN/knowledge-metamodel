@@ -243,3 +243,39 @@ class PackageAdmissionTests(unittest.TestCase):
                 admission._read_members(descriptor, SYNTHETIC_PINS[:2])
         finally:
             os.close(descriptor)
+
+    def test_architecture_package_selection_and_cross_profile_refusal(self) -> None:
+        architecture = ROOT / "profiles/architecture"
+        retained = ROOT / "model/p1-resource-identity"
+        raw = (architecture / "manifest.json").read_bytes()
+        pin = admission.ARCHITECTURE_MANIFEST_SHA256
+        self.assertEqual(sha256(raw).hexdigest(), pin)
+        manifest = json.loads(raw)
+        self.assertEqual(manifest["core"], json.loads(MANIFEST)["core"])
+        self.assertEqual(manifest["members"][:2], json.loads(MANIFEST)["members"][:2])
+        self.assertEqual(
+            manifest["profile"]["release"],
+            json.loads((architecture / NAMES[2]).read_bytes())["profile_id"],
+        )
+        self.assertEqual(set(manifest["compatibility"].values()), {"unknown-not-claimed"})
+        self.assertEqual(
+            tuple((row["path"], row["sha256"]) for row in manifest["members"]),
+            admission._ARCHITECTURE_MEMBERS,
+        )
+        manifest_path = self.package / "manifest.json"
+        manifest_path.write_bytes(raw)
+        for name in NAMES[:2]:
+            (self.package / name).write_bytes((retained / name).read_bytes())
+        profile = (architecture / NAMES[2]).read_bytes()
+        profile_path = self.package / NAMES[2]
+        profile_path.write_bytes(profile)
+        self.assertEqual(admission.admit(self.package, pin).profile_base, profile)
+        with self.assertRaisesRegex(admission.AdmissionError, "MANIFEST_DIGEST_MISMATCH"):
+            admission.admit(self.package, admission.MANIFEST_SHA256)
+        profile_path.write_bytes(PROFILE)
+        with self.assertRaisesRegex(admission.AdmissionError, "MEMBER_DIGEST_MISMATCH"):
+            admission.admit(self.package, pin)
+        manifest_path.write_bytes(MANIFEST)
+        profile_path.write_bytes(profile)
+        with self.assertRaisesRegex(admission.AdmissionError, "MEMBER_DIGEST_MISMATCH"):
+            admission.admit(self.package, admission.MANIFEST_SHA256)

@@ -31,7 +31,10 @@ function compile(Ajv, name) {
   return strictRegistry(Ajv).compile(parseSchema(raw));
 }
 
-const PACKAGE_MANIFEST_PIN = "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57";
+const SUPPORTED_MANIFEST_PINS = new Set([
+  "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57",
+  "5c16afc1249f1518020c5efcb99c4f0b8484e8b23213dd9b1df0a4dc3e8d00b8",
+]);
 
 function snapshot(raw, limit) {
   if (!Buffer.isBuffer(raw) || raw.length > limit) throw Error("PACKAGE_BYTES_UNAVAILABLE");
@@ -43,7 +46,7 @@ function verifiedPackage(bytes, trustedPin) {
     throw Error("PACKAGE_TRUST_PIN_MISSING");
   const raw = snapshot(bytes.manifest, 64 * 1024);
   if (pin(raw) !== trustedPin) throw Error("PACKAGE_MANIFEST_DIGEST_MISMATCH");
-  if (trustedPin !== PACKAGE_MANIFEST_PIN) throw Error("PACKAGE_MANIFEST_UNSUPPORTED");
+  if (!SUPPORTED_MANIFEST_PINS.has(trustedPin)) throw Error("PACKAGE_MANIFEST_UNSUPPORTED");
   const manifest = JSON.parse(raw);
   const fields = ["typedCore", "syntheticProfile", "profileBase"];
   const members = fields.map((field, index) => {

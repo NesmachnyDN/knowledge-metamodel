@@ -1,0 +1,33 @@
+{
+  "profile_id": "urn:kmm:research:architecture-profile:0.1.0-candidate.1",
+  "types": [
+    {
+      "type_id": "urn:uuid:3d4c74ef-58f4-4b55-847f-e3608a8223fd"
+    },
+    {
+      "type_id": "urn:uuid:a04c0b9e-707f-49c5-9390-bea22a8911fb"
+    },
+    {
+      "type_id": "urn:uuid:a2bf1ea1-345a-4488-9851-2d78f46d867d"
+    }
+  ],
+  "properties": [
+    {
+      "property_id": "urn:uuid:106e547d-1fbc-4c72-8f69-91beec2c3568",
+      "owner_type_id": "urn:uuid:3d4c74ef-58f4-4b55-847f-e3608a8223fd",
+      "scalar_kind": "integer"
+    }
+  ],
+  "relations": [
+    {
+      "relation_type_id": "urn:uuid:30e0ffb6-5a31-45a4-8e51-6fb48e97c922",
+      "domain_type_id": "urn:uuid:3d4c74ef-58f4-4b55-847f-e3608a8223fd",
+      "range_type_id": "urn:uuid:a04c0b9e-707f-49c5-9390-bea22a8911fb"
+    },
+    {
+      "relation_type_id": "urn:uuid:01e8fb1d-acb5-4c2c-8bae-55b8d3b8a398",
+      "domain_type_id": "urn:uuid:3d4c74ef-58f4-4b55-847f-e3608a8223fd",
+      "range_type_id": "urn:uuid:a2bf1ea1-345a-4488-9851-2d78f46d867d"
+    }
+  ]
+}
