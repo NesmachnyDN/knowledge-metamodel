@@ -65,6 +65,33 @@ class PackageAdmissionTests(unittest.TestCase):
             self.assertEqual(row["dialect"], "https://json-schema.org/draft/2019-09/schema")
         self.assertEqual(sha256(PROFILE).hexdigest(), admission._MEMBERS[2][1])
 
+    def test_complete_retained_package(self) -> None:
+        root = ROOT / "model/p1-resource-identity"
+        result = admission.admit(
+            root, "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57"
+        )
+        self.assertEqual(result.profile_base, PROFILE)
+        self.assertEqual(result.typed_core, (root / "typed-core.json").read_bytes())
+        self.assertEqual(result.synthetic_profile, (root / "synthetic-profile.json").read_bytes())
+        manifest = json.loads(MANIFEST)
+        for raw, member, historical in zip(
+            (result.typed_core, result.synthetic_profile),
+            manifest["members"][:2],
+            ("typed-candidate.schema.json", "synthetic-profile.schema.json"),
+            strict=True,
+        ):
+            with self.subTest(resource=member["resource"]):
+                schema = json.loads(raw)
+                self.assertEqual(schema["$id"], member["resource"])
+                self.assertEqual(schema["$schema"], member["dialect"])
+                self.assertIn(member["root"], schema["$defs"])
+                old = json.loads((ROOT / "model/p1-typed-core" / historical).read_bytes())
+                metadata = {"$id", "title", "version"}
+                self.assertEqual(
+                    {key: value for key, value in schema.items() if key not in metadata},
+                    {key: value for key, value in old.items() if key not in metadata},
+                )
+
     def test_low_level_success_returns_immutable_bytes_only(self) -> None:
         result = self.read_specimens()
         self.assertEqual(dataclasses.astuple(result), SPECIMENS)

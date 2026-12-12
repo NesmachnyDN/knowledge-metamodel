@@ -66,14 +66,46 @@ file checks and bounded reads (64 KiB manifest, 1 MiB per member) apply;
 the caller must trust the parent path and its ancestors. Extra entries are
 not consumed. This is not a general untrusted archive loader.
 
-P1.8 deleted its generated files on completion. The two schemas must be
-regenerated without edits in a separately reviewed bounded hosted
-qualification/retention run and match the exact pinned digests. The existing
-base Profile fixture can be copied without modification. Do not substitute
-historical same-shaped schemas or synthetic test markers for either
-qualified schema. The unit suite proves the admission mechanism with
-explicit synthetic byte specimens and verifies refusal of unsupported
-bytes under the public policy; it does not prove a successful complete
-package yet. Actual structure compilation, graph/history/evidence
-validation, detached consumer qualification, publisher authenticity,
-distribution and KAC/IAC/P1 acceptance remain separate.
+## P1.9b: retained complete research package
+
+The [one-off hosted qualification](https://github.com/NesmachnyDN/knowledge-metamodel/actions/runs/48920317314)
+regenerated both schemas twice using the unchanged P0 locks and exact
+P1.9a target `b94e34b284e62cf144d4f9f2e24493e0504993ed`. Both output digests
+match the previously qualified P1.8 values. Python and Ajv independently
+executed all nine fixed structural vectors per runtime; the strict registry
+also refused duplicate resource IDs. Actual complete three-member admission,
+effective bounded offline verification and owned scratch cleanup passed.
+The [disposition and receipt](https://github.com/NesmachnyDN/knowledge-metamodel/issues/3#issuecomment-7642565121)
+record the exact workflow and scope. No manual schema edits: the retained
+bytes were reconstructed from the bounded run output and rechecked against
+both fixed SHA-256 values and the historical shapes. The packaged
+`profile-base.json` is a byte-for-byte derived transport copy of the
+historical pinned fixture, not a second authored profile. Historical files
+and pins remain unchanged.
+
+Use the directory containing this README as the complete synthetic local
+package, with an explicit caller-supplied trusted pin (example for the
+known public research specimen, not an issuer or custody claim):
+
+```sh
+python3 - <<PYTHON
+from pathlib import Path
+from tools.p1_package_admission import admit
+
+package = admit(
+    Path("model/p1-resource-identity"),
+    "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57",
+)
+print(len(package.typed_core), len(package.synthetic_profile), len(package.profile_base))
+PYTHON
+```
+
+The normal unit suite now exercises actual complete package admission and
+the immutable historical shape/profile bindings, as well as the earlier
+synthetic low-level mechanism and refusal controls. The generated JSON
+Schemas are derived research artifacts from the original Apache-2.0 KMM
+sources via LinkML 1.12.0; no downloaded library source or binaries are
+distributed. This is not a normative release. Consumer integration with
+the admitted resources, graph/history/evidence validation, detached
+consumer qualification, issuer authentication and KAC/IAC/P1 acceptance
+remain separate.
