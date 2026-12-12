@@ -169,6 +169,31 @@ class PackageAdmissionTests(unittest.TestCase):
             ):
                 admission.admit(root, admission.MANIFEST_SHA256)
 
+    def test_rejected_entries_close_owned_descriptors(self) -> None:
+        descriptor = os.open(self.package, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            (self.package / "not-file").mkdir()
+            (self.package / "regular").write_bytes(b"synthetic")
+            with patch.object(os, "close", wraps=os.close) as closed:
+                for _ in range(3):
+                    with self.assertRaisesRegex(admission.AdmissionError, "NOT_REGULAR_FILE"):
+                        admission._read_flat(descriptor, "not-file", 100)
+                self.assertEqual(closed.call_count, 3)
+                for call in closed.call_args_list:
+                    with self.assertRaises(OSError):
+                        os.fstat(call.args[0])
+                closed.reset_mock()
+                with (
+                    patch.object(os, "fdopen", side_effect=OSError("synthetic open failure")),
+                    self.assertRaisesRegex(admission.AdmissionError, "FILE_UNAVAILABLE"),
+                ):
+                    admission._read_flat(descriptor, "regular", 100)
+                closed.assert_called_once()
+                with self.assertRaises(OSError):
+                    os.fstat(closed.call_args.args[0])
+        finally:
+            os.close(descriptor)
+
     def test_flat_path_control_and_size_boundary(self) -> None:
         descriptor = os.open(self.package, os.O_RDONLY | os.O_DIRECTORY)
         try:

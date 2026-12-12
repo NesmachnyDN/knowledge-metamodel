@@ -38,13 +38,16 @@ def _read_flat(directory: int, name: str, limit: int) -> bytes:
         raise AdmissionError("UNSUPPORTED_MEMBER_PATH", name)
     try:
         descriptor = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
-        with os.fdopen(descriptor, "rb") as stream:
-            info = os.fstat(stream.fileno())
+        try:
+            info = os.fstat(descriptor)
             if not stat.S_ISREG(info.st_mode):
                 raise AdmissionError("NOT_REGULAR_FILE", name)
             if info.st_size > limit:
                 raise AdmissionError("FILE_TOO_LARGE", name)
-            raw = stream.read(limit + 1)
+            with os.fdopen(descriptor, "rb", closefd=False) as stream:
+                raw = stream.read(limit + 1)
+        finally:
+            os.close(descriptor)
     except OSError as error:
         raise AdmissionError("FILE_UNAVAILABLE", name) from error
     if len(raw) > limit:
