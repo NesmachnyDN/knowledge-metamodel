@@ -1,0 +1,193 @@
+"""Exact policy negatives and synthetic-only low-level mechanism positives."""
+
+import dataclasses
+import json
+import os
+import tempfile
+import unittest
+from hashlib import sha256
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import p1_package_admission as admission
+from tools.p1_local_pin import MANIFEST_LIMIT, MEMBER_LIMIT
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = (ROOT / "model/p1-resource-identity/manifest.json").read_bytes()
+PROFILE = (ROOT / "tests/fixtures/p1-typed-core/profile-base.json").read_bytes()
+# Deliberately not JSON schemas or generated artifacts. Never passed as public policy.
+SPECIMENS = (b"synthetic byte specimen: core\n", b"synthetic byte specimen: profile\n", PROFILE)
+NAMES = ("typed-core.json", "synthetic-profile.json", "profile-base.json")
+SYNTHETIC_PINS = tuple(
+    (name, sha256(raw).hexdigest()) for name, raw in zip(NAMES, SPECIMENS, strict=True)
+)
+
+
+class PackageAdmissionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.package = Path(self.temporary.name) / "package"
+        self.package.mkdir()
+        (self.package / "manifest.json").write_bytes(MANIFEST)
+        for name, raw in zip(NAMES, SPECIMENS, strict=True):
+            (self.package / name).write_bytes(raw)
+
+    def read_specimens(self) -> admission.AdmittedPackage:
+        descriptor = os.open(self.package, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            return admission._read_members(descriptor, SYNTHETIC_PINS)
+        finally:
+            os.close(descriptor)
+
+    def test_frozen_manifest_matches_existing_bindings(self) -> None:
+        self.assertEqual(sha256(MANIFEST).hexdigest(), admission.MANIFEST_SHA256)
+        manifest = json.loads(MANIFEST)
+        bindings = json.loads(
+            (ROOT / "tests/fixtures/p1-resource-identity/bindings.json").read_bytes()
+        )
+        self.assertEqual(manifest["core"], bindings["core"])
+        profile = bindings["profile"]
+        expected = {key: profile[key] for key in ("series", "resource")}
+        expected.update({key: profile["releases"][0][key] for key in ("release", "version")})
+        self.assertEqual(manifest["profile"], expected)
+        self.assertEqual(manifest["runtime_imports"], [])
+        self.assertEqual(manifest["required_layers"], ["structure"])
+        self.assertEqual(set(manifest["compatibility"].values()), {"unknown-not-claimed"})
+        self.assertEqual(
+            tuple((row["path"], row["sha256"]) for row in manifest["members"]), admission._MEMBERS
+        )
+        for row, name in zip(
+            manifest["members"][:2], ("typed-core", "synthetic-profile"), strict=True
+        ):
+            self.assertEqual(row["resource"], bindings["resources"][name]["id"])
+            self.assertEqual(row["root"], bindings["resources"][name]["root"])
+            self.assertEqual(row["dialect"], "https://json-schema.org/draft/2019-09/schema")
+        self.assertEqual(sha256(PROFILE).hexdigest(), admission._MEMBERS[2][1])
+
+    def test_low_level_success_returns_immutable_bytes_only(self) -> None:
+        result = self.read_specimens()
+        self.assertEqual(dataclasses.astuple(result), SPECIMENS)
+        for field in dataclasses.fields(result):
+            with self.assertRaises(dataclasses.FrozenInstanceError):
+                setattr(result, field.name, b"changed")
+        (self.package / NAMES[0]).write_bytes(b"later change")
+        self.assertEqual(result.typed_core, SPECIMENS[0])
+
+    def test_synthetic_bytes_cannot_pass_public_policy(self) -> None:
+        with self.assertRaises(admission.AdmissionError) as caught:
+            admission.admit(self.package, admission.MANIFEST_SHA256)
+        self.assertEqual(caught.exception.code, "MEMBER_DIGEST_MISMATCH")
+
+    def test_absent_or_malformed_pin_precedes_any_open(self) -> None:
+        with patch.object(os, "open") as opened:
+            for pin in (None, "", "bad", "A" * 64):
+                with (
+                    self.subTest(pin=pin),
+                    self.assertRaisesRegex(admission.AdmissionError, "MISSING_TRUST_PIN"),
+                ):
+                    admission.admit(self.package, pin)
+            opened.assert_not_called()
+
+    def test_wrong_pin_precedes_member_reads(self) -> None:
+        with patch.object(admission, "_read_members") as read:
+            with self.assertRaisesRegex(admission.AdmissionError, "MANIFEST_DIGEST_MISMATCH"):
+                admission.admit(self.package, "0" * 64)
+            read.assert_not_called()
+
+    def test_repinned_mutations_never_read_members(self) -> None:
+        mutations = [MANIFEST + b"\n", b"{", b"[]", b'{"contract":1,"contract":2}']
+        original = json.loads(MANIFEST)
+        for key in original:
+            changed = dict(original)
+            del changed[key]
+            mutations.append(json.dumps(changed).encode())
+        for index in range(3):
+            for key in original["members"][index]:
+                changed = json.loads(MANIFEST)
+                changed["members"][index][key] = "../untrusted"
+                mutations.append(json.dumps(changed).encode())
+        for raw in mutations:
+            with self.subTest(raw=raw), patch.object(admission, "_read_members") as read:
+                (self.package / "manifest.json").write_bytes(raw)
+                with self.assertRaisesRegex(admission.AdmissionError, "UNSUPPORTED_MANIFEST"):
+                    admission.admit(self.package, sha256(raw).hexdigest())
+                read.assert_not_called()
+
+    def test_member_failures_never_publish_partial_result(self) -> None:
+        for name in NAMES:
+            path = self.package / name
+            for kind in ("missing", "tampered", "oversize", "symlink", "directory", "fifo"):
+                with self.subTest(name=name, kind=kind):
+                    path.unlink()
+                    self.make_bad_entry(path, kind, MEMBER_LIMIT)
+                    consumed = []
+                    with self.assertRaises(admission.AdmissionError):
+                        consumed.append(self.read_specimens())
+                    self.assertEqual(consumed, [])
+                    if path.is_dir():
+                        path.rmdir()
+                    elif path.exists() or path.is_symlink():
+                        path.unlink()
+                    path.write_bytes(SPECIMENS[NAMES.index(name)])
+
+    def make_bad_entry(self, path: Path, kind: str, limit: int) -> None:
+        if kind == "tampered":
+            path.write_bytes(b"tampered")
+        elif kind == "oversize":
+            with path.open("wb") as stream:
+                stream.truncate(limit + 1)
+        elif kind == "symlink":
+            path.symlink_to(ROOT / "tests/fixtures/p1-typed-core/profile-base.json")
+        elif kind == "directory":
+            path.mkdir()
+        elif kind == "fifo":
+            os.mkfifo(path)
+
+    def test_manifest_file_controls_precede_members(self) -> None:
+        path = self.package / "manifest.json"
+        for kind in ("missing", "oversize", "symlink", "directory", "fifo"):
+            with self.subTest(kind=kind), patch.object(admission, "_read_members") as read:
+                path.unlink()
+                self.make_bad_entry(path, kind, MANIFEST_LIMIT)
+                with self.assertRaises(admission.AdmissionError):
+                    admission.admit(self.package, admission.MANIFEST_SHA256)
+                read.assert_not_called()
+                if path.is_dir():
+                    path.rmdir()
+                elif path.exists() or path.is_symlink():
+                    path.unlink()
+                path.write_bytes(MANIFEST)
+
+    def test_root_symlink_and_non_directory_are_rejected(self) -> None:
+        link = self.package.parent / "link"
+        link.symlink_to(self.package, target_is_directory=True)
+        for root in (link, self.package / "manifest.json", self.package / "absent"):
+            with (
+                self.subTest(root=root),
+                self.assertRaisesRegex(admission.AdmissionError, "PACKAGE_UNAVAILABLE"),
+            ):
+                admission.admit(root, admission.MANIFEST_SHA256)
+
+    def test_flat_path_control_and_size_boundary(self) -> None:
+        descriptor = os.open(self.package, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            for name in ("", ".", "..", "../escape", "/absolute", "sub/file", "sub\\file", "\0"):
+                with (
+                    self.subTest(name=name),
+                    self.assertRaisesRegex(admission.AdmissionError, "UNSUPPORTED_MEMBER_PATH"),
+                ):
+                    admission._read_flat(descriptor, name, 10)
+            for length in (0, 10, 11):
+                (self.package / "boundary").write_bytes(b"x" * length)
+                if length <= 10:
+                    self.assertEqual(
+                        admission._read_flat(descriptor, "boundary", 10), b"x" * length
+                    )
+                else:
+                    with self.assertRaisesRegex(admission.AdmissionError, "FILE_TOO_LARGE"):
+                        admission._read_flat(descriptor, "boundary", 10)
+            with self.assertRaisesRegex(admission.AdmissionError, "UNSUPPORTED_MEMBER_SET"):
+                admission._read_members(descriptor, SYNTHETIC_PINS[:2])
+        finally:
+            os.close(descriptor)
