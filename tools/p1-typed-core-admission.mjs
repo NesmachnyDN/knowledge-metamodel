@@ -9,18 +9,69 @@ const schemas = {
   "typed-candidate": "151b2a83c33c20155b62b22bf190c00b638503037580064ddd3ce9a96112f1ec",
   "synthetic-profile": "b322b445942c137b624b819f628d153f0baef67b94d21ca28326d6c124439aa3",
 };
+function parseSchema(raw) {
+  const schema = JSON.parse(raw);
+  if (schema.$schema !== "https://json-schema.org/draft/2019-09/schema")
+    throw Error("TYPED_SCHEMA_DIALECT_MISMATCH");
+  return schema;
+}
+
+function strictRegistry(Ajv) {
+  const ajv = new Ajv({ strict: true, allErrors: true, coerceTypes: false });
+  for (const keyword of ["version", "metamodel_version"])
+    ajv.addKeyword({ keyword, schemaType: "string" });
+  return ajv;
+}
+
 function compile(Ajv, name) {
   const raw = readFileSync(
     new URL("../model/p1-typed-core/" + name + ".schema.json", import.meta.url),
   );
   if (pin(raw) !== schemas[name]) throw Error("TYPED_SCHEMA_PIN_MISMATCH");
-  const schema = JSON.parse(raw);
-  if (schema.$schema !== "https://json-schema.org/draft/2019-09/schema")
-    throw Error("TYPED_SCHEMA_DIALECT_MISMATCH");
-  const ajv = new Ajv({ strict: true, allErrors: true, coerceTypes: false });
-  for (const keyword of ["version", "metamodel_version"])
-    ajv.addKeyword({ keyword, schemaType: "string" });
-  return ajv.compile(schema);
+  return strictRegistry(Ajv).compile(parseSchema(raw));
+}
+
+const PACKAGE_MANIFEST_PIN = "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57";
+
+function snapshot(raw, limit) {
+  if (!Buffer.isBuffer(raw) || raw.length > limit) throw Error("PACKAGE_BYTES_UNAVAILABLE");
+  return Buffer.from(raw);
+}
+
+function verifiedPackage(bytes, trustedPin) {
+  if (typeof trustedPin !== "string" || !/^[a-f0-9]{64}$/.test(trustedPin))
+    throw Error("PACKAGE_TRUST_PIN_MISSING");
+  const raw = snapshot(bytes.manifest, 64 * 1024);
+  if (pin(raw) !== trustedPin) throw Error("PACKAGE_MANIFEST_DIGEST_MISMATCH");
+  if (trustedPin !== PACKAGE_MANIFEST_PIN) throw Error("PACKAGE_MANIFEST_UNSUPPORTED");
+  const manifest = JSON.parse(raw);
+  const fields = ["typedCore", "syntheticProfile", "profileBase"];
+  const members = fields.map((field, index) => {
+    const member = snapshot(bytes[field], 1024 * 1024);
+    if (pin(member) !== manifest.members[index].sha256)
+      throw Error("PACKAGE_MEMBER_DIGEST_MISMATCH");
+    return member;
+  });
+  return { manifest, members };
+}
+
+/** Consume an exact in-memory byte snapshot; the caller owns the disk admission boundary. */
+export function configurePackageAdmission(Ajv, bytes, trustedManifestPin, trusted) {
+  const { manifest, members } = verifiedPackage(bytes, trustedManifestPin);
+  const ajv = strictRegistry(Ajv);
+  for (const raw of members.slice(0, 2)) ajv.addSchema(parseSchema(raw));
+  const validateCandidate = ajv.getSchema(manifest.core.resource);
+  const validateProfile = ajv.getSchema(manifest.profile.resource);
+  if (typeof validateCandidate !== "function" || typeof validateProfile !== "function")
+    throw Error("PACKAGE_SCHEMA_COMPILE_FAILED");
+  return configureInlet(
+    trusted,
+    members[2],
+    manifest.members[2].sha256,
+    validateCandidate,
+    validateProfile,
+    manifest.members[0].sha256,
+  );
 }
 
 function declare(profile) {
@@ -125,12 +176,26 @@ function unsupportedEmbeddedRelease(candidate, supported) {
 
 /** Only the provisioning operator configures trusted values; the returned inlet takes no trust claims. */
 export function configureSyntheticAdmission(Ajv, trusted) {
-  const expectedProfilePin = trusted.profilePin;
-  const profileBytes = trusted.profileBytes == null ? null : Buffer.from(trusted.profileBytes);
+  return configureInlet(
+    trusted,
+    trusted.profileBytes == null ? null : Buffer.from(trusted.profileBytes),
+    trusted.profilePin,
+    compile(Ajv, "typed-candidate"),
+    compile(Ajv, "synthetic-profile"),
+    schemas["typed-candidate"],
+  );
+}
+
+function configureInlet(
+  trusted,
+  profileBytes,
+  expectedProfilePin,
+  validateCandidate,
+  validateProfile,
+  schemaPin,
+) {
   const prior = structuredClone(trusted.prior);
   const originals = new Map([...trusted.originals].map(([id, raw]) => [id, Buffer.from(raw)]));
-  const validateCandidate = compile(Ajv, "typed-candidate");
-  const validateProfile = compile(Ajv, "synthetic-profile");
   const supported = validateCandidate.schema.$defs.TypedEmbeddedCore.properties.core_version.const;
   if (typeof supported !== "string") throw Error("TYPED_EMBEDDED_CORE_POLICY_MISSING");
   return (candidate, fragmentId) => {
@@ -160,7 +225,7 @@ export function configureSyntheticAdmission(Ajv, trusted) {
       ...finish("ACCEPT_EXCERPT", result.excerpt),
       profileId: profile.profile_id,
       profileSha256: expectedProfilePin,
-      typedSchemaSha256: schemas["typed-candidate"],
+      typedSchemaSha256: schemaPin,
     };
   };
 }

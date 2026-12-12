@@ -109,3 +109,27 @@ distributed. This is not a normative release. Consumer integration with
 the admitted resources, graph/history/evidence validation, detached
 consumer qualification, issuer authentication and KAC/IAC/P1 acceptance
 remain separate.
+
+## P1.9c: in-memory consumer integration
+
+The Node research inlet in tools/p1-typed-core-admission.mjs now has a
+separate configurePackageAdmission(Ajv, bytes, trustedManifestPin, trusted)
+entry point. Supply the manifest and three exact Buffer snapshots as
+manifest, typedCore, syntheticProfile and profileBase. The caller owns
+bounded disk reads; the earlier Python inlet is the qualified local file
+admission boundary, and this API never reads paths supplied by the caller.
+It verifies the explicit manifest pin and fixed supported manifest before
+consuming members, then snapshots and verifies every member before
+creating a strict Ajv registry with the two distinct resource IDs.
+The caller supplies separately trusted prior history and original bytes;
+there is no profile override or fallback to historical schemas.
+The existing layered validator remains the only graph/history/evidence
+implementation. It returns the actual schema and profile pins on success.
+
+The normal unit suite uses an explicit compiler double for ordering,
+refusal, immutable snapshot and layer regression checks, not a real schema
+compiler. The existing opt-in locked Ajv command in model/p1-typed-core/README.md
+also checks parity with the retained package for 18 applicable outcomes
+(including the embedded release refusal). This new execution still requires
+the separate approved offline hosted qualification envelope. No detached
+consumer or production trust claim follows from the unit tests or P1.9b.

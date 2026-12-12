@@ -6,7 +6,10 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { configureSyntheticAdmission } from "../tools/p1-typed-core-admission.mjs";
+import {
+  configurePackageAdmission,
+  configureSyntheticAdmission,
+} from "../tools/p1-typed-core-admission.mjs";
 
 const [, , lock, mode] = process.argv;
 if (!lock || process.argv.length > 4 || (mode !== undefined && mode !== "--admit-sample"))
@@ -35,6 +38,16 @@ const prior = {
   property_values: authority.typed_history,
 };
 
+const retained = (name) =>
+  readFileSync(new URL("../model/p1-resource-identity/" + name + ".json", import.meta.url));
+const packageBytes = {
+  manifest: retained("manifest"),
+  typedCore: retained("typed-core"),
+  syntheticProfile: retained("synthetic-profile"),
+  profileBase: retained("profile-base"),
+};
+let packageCases = 0;
+
 function run(change = () => {}, options = {}) {
   const profile = options.profile ?? "base";
   const candidate = structuredClone(prior);
@@ -57,6 +70,23 @@ function run(change = () => {}, options = {}) {
   const input = change(candidate) ?? candidate;
   const beforeInput = JSON.stringify(input);
   const result = admission(input, key("ev-1"));
+  if (profile === "base" && !options.noPin && !options.missing && !options.altered) {
+    const packageInlet = configurePackageAdmission(
+      Ajv,
+      packageBytes,
+      "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57",
+      { prior, originals },
+    );
+    const expected =
+      result.status === "ACCEPT_EXCERPT"
+        ? {
+            ...result,
+            typedSchemaSha256: "5b7ecb9162b8c9e02154a2dc481738fc69dc901b4e46b58b1226c2ae79ce0ce1",
+          }
+        : result;
+    assert.deepEqual(packageInlet(input, key("ev-1")), expected);
+    packageCases++;
+  }
   assert.equal(JSON.stringify(input), beforeInput);
   assert.equal(JSON.stringify(prior), beforePrior);
   assert.equal(JSON.stringify([...originals]), beforeOriginals);
@@ -189,6 +219,10 @@ if (mode === "--admit-sample") {
     assert.equal(row.excerpt, row.status === "ACCEPT_EXCERPT" ? baseline.excerpt : null);
   console.log(
     Object.keys(actual).length + "/24 exact expected outcomes; prior and original inputs unchanged",
+  );
+  assert.equal(packageCases, 18);
+  console.log(
+    packageCases + "/18 retained-package parity outcomes (including embedded version refusal)",
   );
   console.log("Candidate schema", baseline.typedSchemaSha256);
   console.log(
