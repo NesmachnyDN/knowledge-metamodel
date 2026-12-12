@@ -78,8 +78,11 @@ existing POSIX parent-path trust and size requirements. Old exact package
 pins remain admitted. Cross-version schema substitutions, a different Profile
 instance, wrong or unsupported manifest pins all refuse.
 
-This change does not add the new manifest to the JS inlet: the historical
-P1.10a receipt oracle pins the exact earlier handler bytes. New JS support
-requires separate versioned receipt authority and actual Ajv parity, not
-overwriting historical receipt hashes or copying the validator. No new
-semantic validation, normative release, detached acceptance or P1/IAC exit.
+P1.11c extends the same JS byte admission allowlist to this manifest without
+another validator. The historical P1.10a receipt authority remains unchanged;
+the [versioned receipt witness](../../tests/fixtures/p1-typed-receipt/README.md)
+binds the updated handler and separately provisioned synthetic histories to
+the two selected package versions. The same profile instance does not imply
+that trusted history is compatible across releases. Normal unit checks use
+the compiler double; actual Ajv qualification of the new package is separate.
+No normative release, detached acceptance or P1/IAC exit.

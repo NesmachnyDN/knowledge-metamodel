@@ -8,7 +8,7 @@ import {
   configureSyntheticAdmission,
 } from "../tools/p1-typed-core-admission.mjs";
 import { fixture } from "./p1-core-vectors.mjs";
-import { runTypedReceiptVectors } from "./p1-typed-receipt-vectors.mjs";
+import { checkPackageSubstitutions, runTypedReceiptVectors } from "./p1-typed-receipt-vectors.mjs";
 import {
   checkArchitectureIdentities,
   checkTypeMembershipBoundary,
@@ -322,17 +322,27 @@ test("architecture type membership does not require or generate a relation", () 
   checkTypeMembershipBoundary(compiler([]));
 });
 
-test("fixed typed receipt distinguishes equal bytes, exact selections and trust contexts", () => {
-  let invoked = 0;
-  const receipts = runTypedReceiptVectors(compiler([]), (...args) => {
-    invoked++;
-    return configurePackageAdmission(...args);
+for (const variant of ["retained", "explicit"]) {
+  test("fixed typed receipt distinguishes exact sources: " + variant, () => {
+    let invoked = 0;
+    const receipts = runTypedReceiptVectors(
+      compiler([]),
+      (...args) => {
+        invoked++;
+        return configurePackageAdmission(...args);
+      },
+      variant,
+    );
+    assert.equal(invoked, 5);
+    assert.equal(receipts[0].result.excerpt, receipts[1].result.excerpt);
+    assert.notEqual(receipts[0].request.source_id, receipts[1].request.source_id);
+    assert.equal(receipts[2].result.excerpt, null);
+    assert.equal(receipts[3].result.excerpt, null);
+    assert.equal(receipts[5].inlet, "NOT_EXECUTED");
+    assert.equal(receipts[6].inlet, "NOT_EXECUTED");
   });
-  assert.equal(invoked, 5);
-  assert.equal(receipts[0].result.excerpt, receipts[1].result.excerpt);
-  assert.notEqual(receipts[0].request.source_id, receipts[1].request.source_id);
-  assert.equal(receipts[2].result.excerpt, null);
-  assert.equal(receipts[3].result.excerpt, null);
-  assert.equal(receipts[5].inlet, "NOT_EXECUTED");
-  assert.equal(receipts[6].inlet, "NOT_EXECUTED");
+}
+
+test("explicit and retained package substitutions refuse before compiler or trust", () => {
+  checkPackageSubstitutions(configurePackageAdmission);
 });

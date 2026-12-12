@@ -43,3 +43,31 @@ remain separate; no shipping package, new dependency or semantic change.
 
 [contract]: https://github.com/NesmachnyDN/knowledge-metamodel/issues/3#issuecomment-7644485069
 [freeze]: https://github.com/NesmachnyDN/knowledge-metamodel/issues/3#issuecomment-7644501690
+
+## P1.11c — versioned authority
+
+The original authority.json and historical execution at
+[exact P1.10a tree](https://github.com/NesmachnyDN/knowledge-metamodel/tree/8bfa7b91a568cabaeaa04623082f5e6a68954399)
+remain immutable; [run 48932295068](https://github.com/NesmachnyDN/knowledge-metamodel/actions/runs/48932295068)
+belongs to that earlier handler, not the current one. Reproduce the old
+witness using that exact tree in an authorized environment, not by using
+old expected digests with changed code.
+
+The [bounded contract](https://github.com/NesmachnyDN/knowledge-metamodel/issues/3#issuecomment-7645815757)
+and [preimplementation freeze](https://github.com/NesmachnyDN/knowledge-metamodel/issues/3#issuecomment-7645816071)
+bind the new authority-v2.json to the unchanged historical authority,
+new shared handler pin and two explicit package selections. The seven
+historical request/status/context specifications and exact shared Profile
+and original bytes are reused, not duplicated. Each selection binds a
+separately provisioned candidate/prior and its manifest; no cross-release
+history or semantic equivalence is asserted. Both sets of seven result
+and receipt digests were calculated independently before editing the handler.
+The receipt wire structure is unchanged; authority version 2 describes
+the test oracle, not a normative format revision.
+
+The same opt-in runner now checks both selected packages, seven outcomes
+each, reciprocal package substitutions and two actual structural release
+refusals. The normal suite exercises both sets with the compiler double
+and refuses mismatched packages before compiler or trusted context access.
+Actual new Ajv outcomes must be recorded separately in the reviewed hosted
+envelope. No detached external, IAC, phase or production trust claim.

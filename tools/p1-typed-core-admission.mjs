@@ -34,6 +34,7 @@ function compile(Ajv, name) {
 const SUPPORTED_MANIFEST_PINS = new Set([
   "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57",
   "5c16afc1249f1518020c5efcb99c4f0b8484e8b23213dd9b1df0a4dc3e8d00b8",
+  "c269c20bb47c5ddde2dedb3bff8e8ff28b338ccdb72c46b0fa7ed6ea6760cfc0",
 ]);
 
 function snapshot(raw, limit) {

@@ -7,12 +7,13 @@ const hash = (raw) => createHash("sha256").update(raw).digest("hex");
 const digest = (value) => hash(Buffer.from(JSON.stringify(value)));
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url));
 const authorityPin = "6a738c4cc58fac22309b7e81b94b92b2d4ab41b69b702ed9ab4966f6c2ef6b82";
-const packageRoot = "model/p1-resource-identity/";
-const paths = {
-  manifest: packageRoot + "manifest.json",
-  typed_core: packageRoot + "typed-core.json",
-  profile_schema: packageRoot + "synthetic-profile.json",
-  profile: packageRoot + "profile-base.json",
+const currentAuthorityPin = "a1daf9d6cfeb781efd8ad88d6a92470d2ffe5e7d7abfdf0b5b88b06344346335";
+const packageRoots = {
+  retained: "model/p1-resource-identity/",
+  explicit: "model/p1-explicit-identities/",
+};
+const sharedPaths = {
+  profile: packageRoots.retained + "profile-base.json",
   handler: "tools/p1-typed-core-admission.mjs",
   integrity: "tools/p1-core-integrity.mjs",
   core_fixture: "tests/fixtures/p1-core/candidate-positive.json",
@@ -21,10 +22,40 @@ const paths = {
 };
 const key = (name) => "urn:kmm:example:p1:" + name;
 
-export function loadReceiptInputs() {
+export function loadReceiptInputs(variant) {
+  assert(Object.hasOwn(packageRoots, variant), "Explicit fixed receipt variant required");
   const oracleBytes = read("tests/fixtures/p1-typed-receipt/authority.json");
-  assert.equal(hash(oracleBytes), authorityPin, "independent fixture authority changed");
-  const oracle = JSON.parse(oracleBytes);
+  assert.equal(hash(oracleBytes), authorityPin, "historical fixture authority changed");
+  const revisionBytes = read("tests/fixtures/p1-typed-receipt/authority-v2.json");
+  assert.equal(hash(revisionBytes), currentAuthorityPin, "current fixture authority changed");
+  const original = JSON.parse(oracleBytes);
+  const revision = JSON.parse(revisionBytes);
+  assert.equal(revision.authority_version, 2);
+  assert.equal(revision.historical_authority_sha256, authorityPin);
+  const selected = revision.variants[variant];
+  assert.equal(selected.outcomes.length, original.cases.length);
+  const oracle = {
+    ...original,
+    pins: { ...original.pins, ...selected.package_pins, handler: revision.handler_sha256 },
+    candidate_sha256: selected.candidate_sha256,
+    history: selected.history,
+    cases: original.cases.map((row, i) => {
+      const expected = selected.outcomes[i];
+      assert.equal(row.request.request_id, expected.request_id);
+      return {
+        ...row,
+        expected_result_sha256: expected.expected_result_sha256,
+        expected_receipt_sha256: expected.expected_receipt_sha256,
+      };
+    }),
+  };
+  const root = packageRoots[variant];
+  const paths = {
+    manifest: root + "manifest.json",
+    typed_core: root + "typed-core.json",
+    profile_schema: root + "synthetic-profile.json",
+    ...sharedPaths,
+  };
   const bytes = Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, read(path)]));
   for (const [name, raw] of Object.entries(bytes)) assert.equal(hash(raw), oracle.pins[name], name);
   return { oracle, bytes };
@@ -122,12 +153,12 @@ function runCase(Ajv, configure, data, row) {
   return receipt;
 }
 
-/** All digests and expected statuses were frozen before implementing this harness. */
-export function runTypedReceiptVectors(Ajv, configure) {
-  const { oracle, bytes } = loadReceiptInputs();
+function prepareReceiptData(variant) {
+  const { oracle, bytes } = loadReceiptInputs(variant);
+  const { core } = JSON.parse(bytes.manifest);
   const candidate = {
-    candidate_id: "urn:kmm:research:typed:candidate:0.1.0-typed-candidate.1",
-    candidate_version: "0.1.0-typed-candidate.1",
+    candidate_id: core.release,
+    candidate_version: core.version,
     bundle: JSON.parse(bytes.core_fixture),
     property_values: JSON.parse(bytes.typed_authority).typed_history,
   };
@@ -141,7 +172,7 @@ export function runTypedReceiptVectors(Ajv, configure) {
   const originalContexts = contexts(JSON.parse(bytes.originals_fixture));
   for (const [id, records] of Object.entries(originalContexts))
     assert.equal(digest({ id, records }), oracle.contexts[id]);
-  const data = {
+  return {
     oracle,
     packageBytes: {
       manifest: bytes.manifest,
@@ -153,9 +184,67 @@ export function runTypedReceiptVectors(Ajv, configure) {
     history,
     originalContexts,
   };
-  const receipts = oracle.cases.map((row) => runCase(Ajv, configure, data, row));
+}
+
+/** Digests and expected statuses were frozen before modifying the shared handler. */
+export function runTypedReceiptVectors(Ajv, configure, variant) {
+  const data = prepareReceiptData(variant);
+  const receipts = data.oracle.cases.map((row) => runCase(Ajv, configure, data, row));
   assert.equal(receipts.length, 7);
   assert.equal(receipts[0].result_sha256, receipts[1].result_sha256);
   assert.equal(new Set(receipts.map(digest)).size, receipts.length);
   return receipts;
+}
+
+/** Test the new exact package against the old package, before trust or compilation. */
+export function checkPackageSubstitutions(configure) {
+  const versions = ["retained", "explicit"].map(prepareReceiptData);
+  const unavailable = new Proxy(
+    {},
+    { get: () => assert.fail("Unverified package reached context") },
+  );
+  class NeverCompiler {
+    constructor() {
+      assert.fail("Unverified package reached compiler");
+    }
+  }
+  for (const [own, other] of [versions, [...versions].reverse()]) {
+    const bytes = own.packageBytes;
+    const pin = own.oracle.pins.manifest;
+    const refuse = (input, trustedPin, code) =>
+      assert.throws(() => configure(NeverCompiler, input, trustedPin, unavailable), code);
+    refuse(bytes, other.oracle.pins.manifest, /PACKAGE_MANIFEST_DIGEST_MISMATCH/);
+    const repinned = Buffer.concat([bytes.manifest, Buffer.from("\n")]);
+    refuse({ ...bytes, manifest: repinned }, hash(repinned), /PACKAGE_MANIFEST_UNSUPPORTED/);
+    for (const field of ["typedCore", "syntheticProfile"])
+      refuse(
+        { ...bytes, [field]: other.packageBytes[field] },
+        pin,
+        /PACKAGE_MEMBER_DIGEST_MISMATCH/,
+      );
+    const foreignProfile = read("profiles/architecture/profile-base.json");
+    refuse({ ...bytes, profileBase: foreignProfile }, pin, /PACKAGE_MEMBER_DIGEST_MISMATCH/);
+  }
+}
+
+/** Real compiler only: a fixture double cannot establish version structure. */
+export function checkCandidateReleaseBoundaries(Ajv, configure) {
+  const versions = ["retained", "explicit"].map(prepareReceiptData);
+  for (const [own, other] of [versions, [...versions].reverse()]) {
+    const inlet = configure(Ajv, own.packageBytes, own.oracle.pins.manifest, {
+      prior: own.history.candidate,
+      originals: new Map(
+        own.originalContexts.full.map(({ source_revision_id, utf8 }) => [
+          source_revision_id,
+          Buffer.from(utf8),
+        ]),
+      ),
+    });
+    const before = digest(other.candidate);
+    assert.deepEqual(inlet(other.candidate, key("ev-1")), {
+      status: "TYPED_STRUCTURE_REJECT",
+      excerpt: null,
+    });
+    assert.equal(digest(other.candidate), before);
+  }
 }
