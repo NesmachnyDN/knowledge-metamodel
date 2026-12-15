@@ -16,7 +16,9 @@
 - Public/synthetic inputs only; no private or corporate knowledge, credentials,
   actual Vaults, private logs or unreviewed donor code. No unrelated repository edits.
 - Follow SDD Gitflow, locked setup, unchanged quick/accept and hosted CI,
-  independent exact-base/HEAD full-diff review, expected-HEAD protected merge,
+  independent exact-base/HEAD full-diff review with all eight mandatory
+  [quality review dimensions](docs/development/CODE_QUALITY_STANDARDS.md#mandatory-manual-review),
+  expected-HEAD protected merge,
   post-merge CI, Product Alignment and Workspace Closure. No self-approval,
   bypass or gate changes without a separate owner-authorized PR.
 - Before every commit verify the repository-local and effective author/committer
