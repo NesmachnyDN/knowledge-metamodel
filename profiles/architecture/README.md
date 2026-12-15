@@ -24,7 +24,7 @@ are distinct. A successful structural/graph check or excerpt resolution is
 not evidence of semantic truth, maturity, or publication authorization.
 This clarifies the original P2a meanings, without changing type IDs or package
 bytes. See [the supplemental review](https://github.com/NesmachnyDN/knowledge-metamodel/pull/24)
-and [reference-only ontology disposition](../../REUSE.md#ontology-alignment).
+and [reference-only ontology disposition](../../docs/discovery/REUSE.md#ontology-alignment).
 
 The authored declaration is [profile-base.json](profile-base.json); its release
 and the exact two shared resources are bound by [manifest.json](manifest.json).

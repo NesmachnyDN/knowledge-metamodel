@@ -1,13 +1,29 @@
 # Engineering contract
 
-Read README.md, SPEC.md, ARCHITECTURE.md, ROADMAP.md, REUSE.md and docs/development/SDD.md and CODE_QUALITY_STANDARDS.md before editing. Read applicable ADRs and the current issue/PR. The product is public: only public or synthetic inputs, no personal or corporate material, credentials, actual vaults, private logs, or unreviewed donor code.
+- Read the [documentation index](docs/README.md), product SPEC/ROADMAP/acceptance,
+  architecture, reuse, applicable ADRs, model/consumer contracts and the
+  current issue/PR before editing. Read [SDD](docs/development/SDD.md) and
+  [quality standards](docs/development/CODE_QUALITY_STANDARDS.md).
+- Follow the shared [CAD v4.0](https://github.com/NesmachnyDN/obsidian-knowledge-platform/blob/4a0d562871b75e657bde5811a4190d00f63ebd11/docs/development/CAD.md):
+  the main OKP ChatGPT session is the sole implementation author through RDC;
+  other models are independent read-only reviewers only. Record bounded
+  decisions and acceptance before implementation. KMM owns its independent
+  normative model and integration contract; GitHub is the execution history.
+- Product Value First, Reuse First, Build Last. Trace each change to accepted
+  scope; record reuse provenance/license, limitations and tests. Do not treat
+  proposals or qualified research specimens as normative releases. Preserve
+  semantic IDs and exact package/consumer pins.
+- Public/synthetic inputs only; no private or corporate knowledge, credentials,
+  actual Vaults, private logs or unreviewed donor code. No unrelated repository edits.
+- Follow SDD Gitflow, locked setup, unchanged quick/accept and hosted CI,
+  independent exact-base/HEAD full-diff review with all eight mandatory
+  [quality review dimensions](docs/development/CODE_QUALITY_STANDARDS.md#mandatory-manual-review),
+  expected-HEAD protected merge,
+  post-merge CI, Product Alignment and Workspace Closure. No self-approval,
+  bypass or gate changes without a separate owner-authorized PR.
+- Before every commit verify the repository-local and effective author/committer
+  GitHub noreply identity, following [commit identity](docs/development/SDD.md#commit-identity).
+  Follow [workspace lifecycle](docs/development/SDD.md#workspace-lifecycle);
+  preserve unique/private data and do not create uncontrolled worktrees.
 
-Use spec-driven development (SDD), Product Value First and Reuse First, Build Last. Trace each change to a requirement and a bounded roadmap slice. Inspect relevant existing implementations and established libraries first; record source revision, license, disposition, limitations and tests. Do not invent infrastructure without a demonstrated need. Keep decisions and technical ownership explicit. Do not treat proposed architecture or technology candidates as accepted.
-
-Use feature branches from develop, draft PRs to develop, and separately authorized release PRs from develop to main. Run make setup once per clone, make quick during implementation and make accept before review. No bypass of hooks, CI, branch protection, tests, coverage or suppressions. Changes to gate rules, exclusions, thresholds and tools require a dedicated owner-authorized PR. No self-approval. Independent exact-HEAD full-diff review is mandatory; a green check is not independent review. Verify remote base/head, CI and the [applicable merge authority](docs/development/SDD.md#cad-v23-standing-t2-authority) before merge. After merge and post-merge CI, perform Product Alignment Review and select the next smallest useful slice.
-
-Before creating any commit in this public repository, verify repository-local Git configuration and use the authenticated GitHub author's noreply email (normally `ID+LOGIN@users.noreply.github.com`). Set it with `git config --local user.email` when needed, using the account's verified GitHub noreply address; never invent an identity. Verify the effective author and committer identities (including environment overrides) with `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` without printing private addresses. Recheck before each commit; if the address cannot be verified or is overridden by a private address, stop until corrected. Keep GitHub email privacy protection enabled; do not change global Git settings, publish private email addresses, or rewrite published history to satisfy this rule. This is a local preparation procedure, not a new automated quality gate.
-
-Before implementation, the delegated lead architect/EM must record and approve the applicable bounded discovery decision and acceptance contract under the [owner delegation](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/7#issuecomment-7642064972). Do not wait for case-by-case owner approval of in-scope architectural, technology, model/package or product-priority decisions. Architectural approval is not independent technical acceptance and cannot waive actual safety, rights, privacy, resource or verification constraints. Do not modify the other product or legacy repositories merely because they are accessible. GitHub is the authoritative execution history.
-
-Reuse the permanent source checkout and follow [Workspace lifecycle](docs/development/SDD.md#workspace-lifecycle). Preserve active or unique code, private knowledge artifacts and evidence; classify before cleanup and record Workspace Closure after delivery. Do not create permanent worktrees by default or remove unknown data.
+Local AGENTS files are warranted only by distinct, nonredundant local invariants.

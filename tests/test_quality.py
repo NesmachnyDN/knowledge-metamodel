@@ -1,4 +1,4 @@
-"""Negative controls for the bootstrap inventory guard."""
+"""Positive and negative controls for the repository inventory guard."""
 
 import unittest
 from pathlib import Path
@@ -10,6 +10,29 @@ from scripts.quality import REQUIRED, inventory_findings, main, source_findings
 class QualityTests(unittest.TestCase):
     def test_baseline(self) -> None:
         self.assertEqual(inventory_findings([Path(p) for p in REQUIRED]), [])
+
+    def test_required_documents_follow_canonical_paths(self) -> None:
+        canonical = {
+            "docs/product/SPEC.md",
+            "docs/product/ROADMAP.md",
+            "docs/product/ACCEPTANCE.md",
+            "docs/architecture/ARCHITECTURE.md",
+            "docs/discovery/REUSE.md",
+        }
+        obsolete = {Path(path).name for path in canonical}
+        self.assertTrue(canonical <= REQUIRED)
+        self.assertTrue(obsolete.isdisjoint(REQUIRED))
+        for path in sorted(canonical):
+            with self.subTest(path=path):
+                names = (REQUIRED - {path}) | obsolete
+                self.assertEqual(
+                    inventory_findings([Path(name) for name in names]),
+                    [f"Missing required file: {path}"],
+                )
+        self.assertEqual(
+            inventory_findings([Path(name) for name in (REQUIRED - canonical) | obsolete]),
+            [f"Missing required file: {path}" for path in sorted(canonical)],
+        )
 
     def test_missing_and_private(self) -> None:
         findings = inventory_findings([Path(".env"), Path("unknown/module.py")])
