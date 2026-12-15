@@ -32,8 +32,13 @@ local and hosted checks, authorization basis and merge commit in the existing
 issue/PR. Use normal branch protection, no bypass.
 
 Apply the shared CAD bounded decisions and delivery and non-negotiable
-boundaries alongside this repository's SPEC, ADRs, ROADMAP, quality standards,
+boundaries alongside this repository's [SPEC](../product/SPEC.md), ADRs,
+[ROADMAP](../product/ROADMAP.md), [quality standards](CODE_QUALITY_STANDARDS.md),
 workspace lifecycle and [AGENTS.md](../../AGENTS.md).
+
+## Commit identity
+
+Before creating any commit in this public repository, verify repository-local Git configuration and use the authenticated GitHub author's noreply email (normally `ID+LOGIN@users.noreply.github.com`). Set it with `git config --local user.email` when needed, using the account's verified GitHub noreply address; never invent an identity. Verify the effective author and committer identities (including environment overrides) with `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` without printing private addresses. Recheck before each commit; if the address cannot be verified or is overridden by a private address, stop until corrected. Keep GitHub email privacy protection enabled; do not change global Git settings, publish private email addresses, or rewrite published history to satisfy this rule. This is a local preparation procedure, not a new automated quality gate.
 
 ## Workspace lifecycle
 

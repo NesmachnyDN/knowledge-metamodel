@@ -1,6 +1,25 @@
-# Authoritative model
+# Model source and retained candidate resources
 
-Reserved for the selected standard modeling language after P0. No parallel legacy DSL or premature normative schema.
+[ADR-0001](../docs/adr/0001-metamodel-authoring-and-contracts.md) selects the
+authoring and validation approach. This directory owns the authored LinkML
+source and derived, exact-pinned candidate resources, not parallel normative
+schemas. No normative release is implied by candidate qualification.
+
+| Directory                                                  | Responsibility                                                          |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [p1-core](p1-core/README.md)                               | Historical authored Core and generated structural schema                |
+| [p1-typed-core](p1-typed-core/README.md)                   | Typed Core and synthetic profile candidate                              |
+| [p1-resource-identity](p1-resource-identity/README.md)     | Versioned technical resource IDs, retained package and binding evidence |
+| [p1-explicit-identities](p1-explicit-identities/README.md) | Later explicit semantic-ID source and retained candidate package        |
+
+The phase-labelled directories are established compatibility coordinates:
+LinkML imports, schema/manifest hashes, consumer scripts and historical
+reproduction depend on them. Do not rename or regenerate them during
+documentation reorganization. Domain-specific candidates are in
+[profiles/](../profiles/README.md). Actual normative version changes,
+mappings and migrations require a separately reviewed compatibility contract.
+
+## Earlier conformance and qualification references
 
 See the [non-normative P1.2 core candidate](p1-core/README.md) for the authored
 model, reproducibility receipt and local conformance checks.
