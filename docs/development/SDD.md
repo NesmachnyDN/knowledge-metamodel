@@ -13,14 +13,34 @@ Authority: SPEC (CAP/AC) → architecture and accepted ADR → dependency-ordere
 7. Verify merged develop SHA and successful push CI. Record Product Alignment Review in the existing issue/PR: delivered value, remaining gap, reuse, scope/complexity drift, next eligible task and measurable exit. Verdict ALIGNED / CORRECT / HOLD. Perform Workspace Closure before reusing or retiring the workspace.
 8. main is stable release history. Release only by separately authorized develop → main PR; prefer merge commit. If ancestry needs reconciliation, integrate main into a chore branch and merge that PR into develop using a merge commit; never force push. No direct main fixes.
 
-## CAD v4.0 standing T2 authority
+## CAD v4.1 standing T2 authority
 
-The shared [CAD v4.0 — Manual Orchestration](https://github.com/NesmachnyDN/obsidian-knowledge-platform/blob/4a0d562871b75e657bde5811a4190d00f63ebd11/docs/development/CAD.md)
+The shared [CAD v4.1 — Delegated Codex Engineering](https://github.com/NesmachnyDN/obsidian-knowledge-platform/blob/eda47b42c3559078c107af6e6326a84c6dce13ed/docs/development/CAD.md)
+and [effective owner decision](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/7#issuecomment-7829956960)
+govern joint execution routing immediately. The main OKP ChatGPT session is
+the sole T2 orchestrator, lead architect, owner liaison and dispatcher for
+both repositories. It owns bounded scope and decisions, evidence, Git/CI
+orchestration and gate-controlled delivery. Codex is the default executor for
+implementation (including complex work), tests, remediation and focused
+technical investigation. Each dispatch records the task and requirement or
+decision, exact base and candidate HEAD when applicable, permitted scope,
+non-goals, checks, stopping condition, scoped checkout/owner/isolation, and
+an explicitly selected actually available model and reasoning effort with
+task-specific rationale and verified included-subscription capacity. The
+main ChatGPT assesses returned work and evidence before advancing delivery.
+No unattended merge or author self-approval.
+
+Independent review remains mandatory: a distinct non-authoring, read-only
+session reviews the complete exact-base/HEAD diff against applicable contracts
+and all eight [mandatory review dimensions](CODE_QUALITY_STANDARDS.md#mandatory-manual-review).
+The author remediates findings and obtains fresh independent review. A
+same-account agent review is not a native GitHub approving review. The
+historical [CAD v4.0](https://github.com/NesmachnyDN/obsidian-knowledge-platform/blob/4a0d562871b75e657bde5811a4190d00f63ebd11/docs/development/CAD.md)
 and [owner decision](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/7#issuecomment-7722660905)
-govern roles, delegated architecture decisions, develop merge authority,
-reservations and continuous progression for both products. KMM retains
-independent architecture, normative ownership, roadmap and acceptance.
-Do not maintain a second normative CAD copy in KMM.
+remain historical references; v4.1 supersedes only v4.0 sole-author and
+review-only model routing. Other applicable shared controls remain in force.
+KMM retains independent architecture, normative ownership, versioning,
+roadmap and acceptance. Do not maintain a second normative CAD copy in KMM.
 
 For step 6, use the reviewed full HEAD SHA as the GitHub merge request's
 atomic expected-head condition (merge API `sha` or
