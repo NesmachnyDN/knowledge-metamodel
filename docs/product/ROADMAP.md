@@ -32,6 +32,30 @@ Create `examples/`, `mappings/` and `migrations/` only when actual artifacts
 justify them. Do not create empty directory trees or change existing package
 paths to anticipate future releases.
 
+## Deferred agent-skill reference discovery
+
+After eligible P1 closure and the practical OKP Basic Search pilot, evaluate
+[Graphify](https://github.com/Graphify-Labs/graphify) and
+[Understand Anything](https://github.com/KnowifyLab/Understand-Anything) during
+P2 as extraction provenance references. Compare explicit and inferred relations
+against existing KMM identity, typed relation, claim evidence/stance and source
+revision semantics. Coordinate with [KMM #34](https://github.com/NesmachnyDN/knowledge-metamodel/issues/34),
+[#23](https://github.com/NesmachnyDN/knowledge-metamodel/issues/23),
+[#31](https://github.com/NesmachnyDN/knowledge-metamodel/issues/31) and
+[OKP #123](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/123).
+No inferred claim is automatically accepted. No external graph schema or runtime
+is adopted, and no new P1/P2 gate is introduced. Preserve the minimal architecture
+profile and IAC prerequisites below.
+
+Later, in P4 when a concrete accepted consumer requirement exists, research
+procedure, plan and execution distinctions using the
+[Agent Skills specification](https://agentskills.io/home),
+[Anthropic Skills](https://github.com/anthropics/skills) and
+[Matt Pocock Skills](https://github.com/mattpocock/skills) solely as procedural
+knowledge references. Any normative addition requires a separate approved
+contract. Shared engineering practices are tracked in
+[OKP #126](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/126).
+
 ## Coordinated delivery with OKP
 
 Follow the [KMM–OKP integration contract](../integration/okp-contract.md) and its IAC milestones. P1 supplies core identity/revision/evidence and the first minimal local package; P2 supplies the actual profile, graph constraints, supported mapping and minimal offline consumer/preview proof **before OKP P2 semantic implementation**. This pulls forward only the required subset of P3/P5, not full later phases. P4 qualification semantics precede OKP P4 evolution. OKP P1 lexical search remains independent of KMM runtime; coordinate interfaces, not lockstep release schedules.
