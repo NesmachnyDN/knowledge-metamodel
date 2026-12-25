@@ -4,20 +4,7 @@
   architecture, reuse, applicable ADRs, model/consumer contracts and the
   current issue/PR before editing. Read [SDD](docs/development/SDD.md) and
   [quality standards](docs/development/CODE_QUALITY_STANDARDS.md).
-- Follow the shared [CAD v4.1 — Delegated Codex Engineering](https://github.com/NesmachnyDN/obsidian-knowledge-platform/blob/eda47b42c3559078c107af6e6326a84c6dce13ed/docs/development/CAD.md)
-  and [effective owner decision](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/7#issuecomment-7829956960).
-  The main OKP ChatGPT session remains the sole T2 orchestrator, architect,
-  owner liaison and dispatcher for both repositories. Codex is the default
-  engineering executor for bounded implementation, tests, remediation and
-  focused technical investigation. For each dispatch, explicitly select and
-  record an actually available model and reasoning effort, task rationale,
-  scoped checkout, exact base/HEAD as applicable, requirements, boundaries,
-  checks and stopping condition. Keep architecture decisions within delegated
-  scope documented before implementation. Independent exact-base/HEAD full-
-  diff review by a distinct non-authoring, read-only session remains mandatory;
-  the author never self-approves. CAD v4.1 supersedes only v4.0 author/reviewer
-  routing; other controls remain. KMM owns its independent normative model and
-  integration contract; GitHub is the execution history.
+- Follow the shared CAD v4.3 autonomous engineering policy and [owner decision](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/7#issuecomment-8061068617). ChatGPT retains architectural supervision; Windmill may orchestrate approved tasks and protected develop delivery. Record bounded scope, exact base/HEAD, model, checks and evidence. Independent non-authoring read-only full-diff review remains mandatory. KMM retains independent normative ownership; GitHub is the execution history.
 - Product Value First, Reuse First, Build Last. Trace each change to accepted
   scope; record reuse provenance/license, limitations and tests. Do not treat
   proposals or qualified research specimens as normative releases. Preserve
