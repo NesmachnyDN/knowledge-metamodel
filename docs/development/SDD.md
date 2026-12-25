@@ -7,28 +7,15 @@ Authority: SPEC (CAP/AC) → architecture and accepted ADR → dependency-ordere
 1. Fetch develop, inspect exact base, worktree, competing changes, relevant issues/PRs and dependencies.
 2. In the issue or draft PR record the requirement IDs, exact base, scope, non-goals, reuse/license assessment, risks, tests and measurable exit. Do not duplicate execution state in a separate ledger.
 3. Branch from develop: `feature/*`, `fix/*`, `docs/*` or `chore/*`. Implement one cohesive user-visible increment. Commit only intended changes; make quick is mandatory locally.
-4. Push and open a draft PR. Run make accept; report actual results, failures, inapplicable and unrun checks. Use synthetic fixtures in public CI. DOCS_ONLY needs focused documentation validation and the required CI; do not claim runtime acceptance.
+4. Push and open a draft PR. Require hosted make accept; report actual results, failures, inapplicable and unrun checks. Use synthetic fixtures in public CI. DOCS_ONLY needs focused documentation validation and the required CI; do not claim runtime acceptance.
 5. A distinct non-authoring reviewer examines the complete exact candidate HEAD against current base, governing specifications, code and tests. Record exact base/head, findings with file/line and all eight [mandatory manual review dimensions](CODE_QUALITY_STANDARDS.md#mandatory-manual-review) with evidence and justified N/A. Record APPROVE or REQUEST CHANGES; missing required evidence or unresolved blocking findings require REQUEST CHANGES. Independent human or independent agent session is eligible; author remediation requires re-review. A same-account agent review is recorded in the PR and is not a native GitHub approving review.
 6. Verify required CI, current remote base/head, no blockers and resolved review conversations. Mark ready and merge only within applicable authorization, including the bounded standing authority below. Prefer squash for feature PRs. Never bypass protection.
 7. Verify merged develop SHA and successful push CI. Record Product Alignment Review in the existing issue/PR: delivered value, remaining gap, reuse, scope/complexity drift, next eligible task and measurable exit. Verdict ALIGNED / CORRECT / HOLD. Perform Workspace Closure before reusing or retiring the workspace.
 8. main is stable release history. Release only by separately authorized develop → main PR; prefer merge commit. If ancestry needs reconciliation, integrate main into a chore branch and merge that PR into develop using a merge commit; never force push. No direct main fixes.
 
-## CAD v4.1 standing T2 authority
+## CAD v4.3 standing autonomous authority
 
-The shared [CAD v4.1 — Delegated Codex Engineering](https://github.com/NesmachnyDN/obsidian-knowledge-platform/blob/eda47b42c3559078c107af6e6326a84c6dce13ed/docs/development/CAD.md)
-and [effective owner decision](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/7#issuecomment-7829956960)
-govern joint execution routing immediately. The main OKP ChatGPT session is
-the sole T2 orchestrator, lead architect, owner liaison and dispatcher for
-both repositories. It owns bounded scope and decisions, evidence, Git/CI
-orchestration and gate-controlled delivery. Codex is the default executor for
-implementation (including complex work), tests, remediation and focused
-technical investigation. Each dispatch records the task and requirement or
-decision, exact base and candidate HEAD when applicable, permitted scope,
-non-goals, checks, stopping condition, scoped checkout/owner/isolation, and
-an explicitly selected actually available model and reasoning effort with
-task-specific rationale and verified included-subscription capacity. The
-main ChatGPT assesses returned work and evidence before advancing delivery.
-No unattended merge or author self-approval.
+The [shared owner decision](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/7#issuecomment-8061068617) authorizes Windmill orchestration and automatic protected feature-to-develop merge for approved tasks after mandatory gates, independent exact-base/HEAD APPROVE and scope validation. GitHub Actions is authoritative CI. Preserve local quick checks, do not duplicate full CI without demonstrated need. Architecture, requirements, KMM changes, gate waivers, dangerous Vault operations and main release remain owner-reserved. Record bounded dispatch, model, scope and evidence. No author self-approval.
 
 Independent review remains mandatory: a distinct non-authoring, read-only
 session reviews the complete exact-base/HEAD diff against applicable contracts
