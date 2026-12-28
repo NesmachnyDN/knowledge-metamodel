@@ -43,6 +43,38 @@ boundaries alongside this repository's [SPEC](../product/SPEC.md), ADRs,
 [ROADMAP](../product/ROADMAP.md), [quality standards](CODE_QUALITY_STANDARDS.md),
 workspace lifecycle and [AGENTS.md](../../AGENTS.md).
 
+## Proportionate engineering and evidence reuse
+
+Optimize cost per accepted result, not review volume. Before model dispatch,
+deterministically validate permitted scope, exact remote HEAD/base and ancestry,
+required evidence identity and availability, and local/hosted check results.
+Prepare evidence while CI runs; do not ask a reviewer to evaluate an incomplete
+candidate. Do not retrigger CI for unchanged code or repeat accepted checks
+without a changed input; required Ready and post-merge CI remain mandatory.
+Use immutable context blobs, bounded task/context packets, and the least costly
+sufficient admitted model. No paid fallback without explicit approval.
+
+Independent read-only full-diff review and all eight dimensions remain mandatory
+for every new HEAD/base or changed contract, authority or scope. Reuse an exact
+accepted receipt only when all bound inputs and evidence remain current. For an
+evidence-only REQUEST CHANGES with scope PASS, all dimensions PASS/N/A and no
+code findings, a distinct reviewer may reassess only the missing or changed
+evidence against the unchanged exact HEAD/base, contract, authority, scope and
+prior complete review. Record both receipts; no automatic approval, no narrowing
+when any code or contract concern remains. A changed candidate requires fresh
+full-diff review. Evidence refresh and infrastructure CI retry are not author
+repair rounds.
+
+Allow at most two automated author repair rounds per task across workflow
+restarts and candidate HEAD changes. On exhaustion, hold the affected task,
+perform root-cause analysis and require a new explicit bounded dispatch/authority
+before resetting the budget. Do not block unrelated approved product work.
+Preserve local quick, hosted required CI, scope and Vault safeguards, expected-
+HEAD protected merge, post-merge CI and Product Alignment. Measure actual
+attempts, latency and usage per accepted result; do not claim unmeasured savings.
+
+Shared CAD remains authoritative for engineering control; KMM retains independent normative ownership and acceptance.
+
 ## Commit identity
 
 Before creating any commit in this public repository, verify repository-local Git configuration and use the authenticated GitHub author's noreply email (normally `ID+LOGIN@users.noreply.github.com`). Set it with `git config --local user.email` when needed, using the account's verified GitHub noreply address; never invent an identity. Verify the effective author and committer identities (including environment overrides) with `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` without printing private addresses. Recheck before each commit; if the address cannot be verified or is overridden by a private address, stop until corrected. Keep GitHub email privacy protection enabled; do not change global Git settings, publish private email addresses, or rewrite published history to satisfy this rule. This is a local preparation procedure, not a new automated quality gate.
