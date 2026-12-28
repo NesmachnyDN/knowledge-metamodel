@@ -23,3 +23,5 @@
   preserve unique/private data and do not create uncontrolled worktrees.
 
 Local AGENTS files are warranted only by distinct, nonredundant local invariants.
+
+- Apply [proportionate engineering and evidence reuse](docs/development/SDD.md#proportionate-engineering-and-evidence-reuse) with the shared CAD; no change to KMM normative contracts or mandatory Quality Gates.
