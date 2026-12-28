@@ -56,6 +56,31 @@ knowledge references. Any normative addition requires a separate approved
 contract. Shared engineering practices are tracked in
 [OKP #126](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/126).
 
+## Archived architecture-assistant semantic references
+
+Owner-approved discovery (2026-12-29, [#41](https://github.com/NesmachnyDN/knowledge-metamodel/issues/41)); coordinate with
+[OKP #234](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/234). The independent KMM specification, stable semantic
+IDs, accepted ADRs, actual package pins and IAC milestones remain
+authoritative. The archived private source is a reference for semantic
+invariants and negative cases, not a normative schema, DSL or migration
+source. No application database, seed pack, proprietary vocabulary or
+runtime code is imported. No extra prerequisite to P1 closure or P2
+minimal profile is introduced.
+
+| Eligible phase / existing owner | Reference patterns and bounded next evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P2 — #23/#31/#34                | Review separation of referent, mention/alias, candidate claim, reviewed canonical assertion and derived projection; distinguish descriptive observation from desired state, requirement and inference. Compare existing KMM identity, typed endpoints, evidence stance/revision and source locators on synthetic conflicting, ambiguous and unsupported examples; no new type without demonstrated requirement and reviewed contract.                                                                      |
+| P2/P4 — #34/#37                 | Assess traceability among architecture objects, rules, decisions, observations and findings. An absent relation or missing evidence is a diagnostic/unknown, not a negative fact. Preserve evidence ownership and original source for derived graph edges; test explicit vs inferred claims, contradiction and ambiguous identity. Normative constraint/observation/conformance semantics remain KMM-owned; rule execution, ranking, UI, authorization and publication implementation stay with consumers. |
+| P3/P5 — KMM-05/06, IAC-03/04/05 | Reference immutable version fingerprints, compatibility and source/profile identity. Compare current local package, stable IDs, graph validation and supported mapping before any new mechanism; demonstrate exact pins, incompatible direction rejection and read-only preview; no implicit upgrade, historical seed import, external service or bespoke loader. Full migration/recovery remains P5.                                                                                                      |
+| P4 — #36/#37, IAC-06            | Assess context-specific attribute applicability, source authority, conflict/supersession, review scope and maturity/coverage independently. Retain prior accepted evidence and revision history; test stale source, contradiction, superseded claim, scoped requalification and independent vs human review. Keep permission policy, workflow and physical stores outside metamodel; not an authorization to add fields or transitions.                                                                    |
+| Deferred — #5, P4–P6            | Treat architecture blueprint, decision collaboration, enterprise roles and procedural/agent patterns only as future consumer-driven references; reject legacy application/platform configuration and dependency updates as normative requirements. No wholesale import of the donor's formal model or domain classifications.                                                                                                                                                                              |
+
+At eligible intake inspect the exact archived revision and provenance
+record kept privately; compare current KMM semantics before proposing
+a change, and use only synthetic examples. Any normative change requires
+a separate owner-approved contract, conformance cases, version/compatibility
+decision, independent review and coordinated IAC assessment.
+
 ## Coordinated delivery with OKP
 
 Follow the [KMM–OKP integration contract](../integration/okp-contract.md) and its IAC milestones. P1 supplies core identity/revision/evidence and the first minimal local package; P2 supplies the actual profile, graph constraints, supported mapping and minimal offline consumer/preview proof **before OKP P2 semantic implementation**. This pulls forward only the required subset of P3/P5, not full later phases. P4 qualification semantics precede OKP P4 evolution. OKP P1 lexical search remains independent of KMM runtime; coordinate interfaces, not lockstep release schedules.
