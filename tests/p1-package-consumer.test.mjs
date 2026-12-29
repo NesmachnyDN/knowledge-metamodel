@@ -19,6 +19,7 @@ import {
   checkTypeMembershipBoundary,
   runArchitectureVectors,
   runD04GraphWitnesses,
+  runDirectionalPreviewWitnesses,
 } from "./p2-architecture-vectors.mjs";
 
 const MANIFEST_PIN = "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57";
@@ -331,6 +332,10 @@ for (const version of ["historical", "d02"]) {
 
 test("D04 D02 graph gate rejects before history or original resolution", () => {
   assert.equal(runD04GraphWitnesses(compiler([])), 7);
+});
+
+test("D06/D07 explicit directional preview reuses pinned package admission without writes", () => {
+  assert.equal(runDirectionalPreviewWitnesses(compiler([])), 20);
 });
 
 for (const variant of ["retained", "explicit"]) {

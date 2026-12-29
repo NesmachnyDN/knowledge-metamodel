@@ -50,3 +50,30 @@ accepted); no dependency or donor code is adopted. This is research-only
 evidence toward IAC-04-02/03; OKP host adapter, arbitrary YAML/Markdown syntax,
 compatibility, consumer parity and normative package release remain outside
 this increment. Historical package bytes and pins remain unchanged.
+
+## D06/D07 explicitly directed research preview
+
+The historical `.1` and D02 `.2` Core/Profile combinations remain independent
+exact-byte research packages. Both declared compatibility directions remain
+unknown; a successful preview is not a substitution, default upgrade or
+compatibility claim. The single explicitly pinned forward pair is the historical
+architecture manifest to the D02 research manifest. Missing, reversed, same or
+unknown pins, including "latest", and mixed package members reject.
+
+The pure no-write witness validates the supplied independently pinned synthetic
+original and the exact source package through the existing canonical admission
+before staging. Only the Typed Core candidate release envelope changes;
+the target package must independently admit the staged candidate. Deep equality
+against the narrowly transformed source retains semantic and revision IDs,
+typed properties, graph/evidence references, roles and locators, and both
+admissions must resolve the same selected excerpt. Changed source or target,
+invalid graph, changed identities or noncanonical staged bytes reject without
+exposing a partial proposal. The caller retains the original; no store/index,
+migration apply, compatibility declaration or consumer admission is changed.
+
+The standard compiler-spy test exercises the orchestration; the existing locked
+Ajv runner qualifies the same positive and refusal cases against the actual
+historical and D02 package bytes. This is limited KMM research evidence for
+IAC-05-01/02, not actual OKP parity or normative release. General migration,
+recovery, independent consumer acceptance and package trust remain separate.
+The earlier synthetic registry split-preview witness is not reimplemented.
