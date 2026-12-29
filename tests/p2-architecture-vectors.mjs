@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 import { configurePackageAdmission } from "../tools/p1-typed-core-admission.mjs";
 import { D02_PIN, decodeMapping, encodeMapping } from "../tools/p2-markdown-mapping.mjs";
+import { previewArchitecturePair } from "../tools/p2-architecture-preview.mjs";
 
 const hash = (raw) => createHash("sha256").update(raw).digest("hex");
 const read = (path) => readFileSync(new URL(path, import.meta.url));
@@ -340,4 +341,144 @@ export function checkArchitectureVersionRefusals(Ajv) {
       { status: "TYPED_STRUCTURE_REJECT", excerpt: null },
     );
   }
+}
+
+/** D06/D07 one explicitly pinned research preview, not substitution or apply. */
+export function runDirectionalPreviewWitnesses(Ajv) {
+  const historical = architecturePackage("historical");
+  const d02 = architecturePackage("d02");
+  for (const [version, bytes] of [
+    ["historical", historical],
+    ["d02", d02],
+  ]) {
+    const manifest = JSON.parse(bytes.manifest);
+    assert.equal(hash(bytes.manifest), variants[version].manifestPin);
+    assert.deepEqual(manifest.compatibility, {
+      core_to_profile: "unknown-not-claimed",
+      profile_to_core: "unknown-not-claimed",
+    });
+    assert.equal(manifest.core.version, variants[version].candidateVersion);
+    assert.equal(manifest.profile.release, variants[version].profileId);
+  }
+  const original = read("./fixtures/p2-architecture/candidate.json");
+  const request = {
+    sourcePin: variants.historical.manifestPin,
+    targetPin: variants.d02.manifestPin,
+    sourcePackage: historical,
+    targetPackage: d02,
+    originalBytes: original,
+    originalPin: priorPin,
+    sourceTrusted: context("historical"),
+    targetTrusted: context("d02"),
+    fragmentId: fragment,
+  };
+  const frozen = structuredClone(request);
+  const bytesOf = (candidate) => Buffer.from(JSON.stringify(candidate));
+  const result = previewArchitecturePair(Ajv, request);
+  const expected = JSON.parse(original);
+  coordinates(expected, "d02");
+  assert.deepEqual(result, {
+    status: "PREVIEW_ACCEPT",
+    sourcePin: request.sourcePin,
+    targetPin: request.targetPin,
+    originalPin: priorPin,
+    staged: expected,
+  });
+  const resultBytes = bytesOf(expected);
+  assert.deepEqual(previewArchitecturePair(Ajv, { ...request, stagedBytes: resultBytes }), result);
+  const changed = (change) => {
+    const value = structuredClone(expected);
+    change(value);
+    return bytesOf(value);
+  };
+  const wrongRelease = bytesOf(expected);
+  const invalidSource = JSON.parse(original);
+  invalidSource.bundle.claim_revisions[0].subject_revision_id = key("unbound");
+  const invalidSourceBytes = bytesOf(invalidSource);
+  const duplicateIdentityBytes = Buffer.from(
+    original
+      .toString()
+      .replace('"entity_id":', '"entity_id":"urn:kmm:example:p2:discarded","entity_id":'),
+  );
+  const duplicateRootBytes = Buffer.from(
+    original.toString().replace('"candidate_id":', '"candidate_id":"discarded","candidate_id":'),
+  );
+  assert.notDeepEqual(duplicateIdentityBytes, original);
+  assert.notDeepEqual(duplicateRootBytes, original);
+
+  const targetWrongOriginal = context("d02");
+  targetWrongOriginal.originals.set(key("source-r1"), Buffer.from("wrong"));
+
+  const cases = [
+    [{ sourcePin: request.targetPin, targetPin: request.sourcePin }, "DIRECTION_OR_PIN"],
+    [{ targetPin: request.sourcePin }, "DIRECTION_OR_PIN"],
+    [{ targetPin: "latest" }, "DIRECTION_OR_PIN"],
+    [{ sourcePin: undefined }, "DIRECTION_OR_PIN"],
+    [{ originalPin: "0".repeat(64) }, "ORIGINAL_PIN"],
+    [
+      { originalBytes: duplicateIdentityBytes, originalPin: hash(duplicateIdentityBytes) },
+      "ORIGINAL_BYTES",
+    ],
+    [
+      { originalBytes: duplicateRootBytes, originalPin: hash(duplicateRootBytes) },
+      "ORIGINAL_BYTES",
+    ],
+
+    [{ originalBytes: Buffer.concat([original, Buffer.from(" ")]) }, "ORIGINAL_PIN"],
+    [{ originalBytes: wrongRelease, originalPin: hash(wrongRelease) }, "SOURCE_RELEASE"],
+    [{ sourcePackage: d02 }, "SOURCE_ADMISSION"],
+    [
+      { originalBytes: invalidSourceBytes, originalPin: hash(invalidSourceBytes) },
+      "SOURCE_ADMISSION",
+    ],
+
+    [{ sourcePackage: { ...historical, typedCore: d02.typedCore } }, "SOURCE_ADMISSION"],
+    [{ targetPackage: historical }, "TARGET_ADMISSION"],
+    [
+      { targetPackage: { ...d02, syntheticProfile: historical.syntheticProfile } },
+      "TARGET_ADMISSION",
+    ],
+    [{ stagedBytes: bytesOf(JSON.parse(original)) }, "TARGET_RELEASE"],
+    [{ targetTrusted: targetWrongOriginal }, "TARGET_ADMISSION"],
+    [
+      {
+        stagedBytes: Buffer.from(
+          resultBytes
+            .toString()
+            .replace('"candidate_id":', '"extra":null,"extra":null,"candidate_id":'),
+        ),
+      },
+      "STAGED_BYTES",
+    ],
+    [{ stagedBytes: Buffer.concat([resultBytes, Buffer.from(" ")]) }, "STAGED_BYTES"],
+    [
+      {
+        stagedBytes: changed((v) => {
+          v.bundle.claim_revisions[0].subject_revision_id = key("unbound");
+        }),
+      },
+      "TARGET_ADMISSION",
+    ],
+    [
+      {
+        stagedBytes: changed((v) => {
+          v.bundle.entity_revisions.push({
+            ...v.bundle.entity_revisions[0],
+            entity_id: key("extra"),
+            revision_id: key("extra-r1"),
+          });
+        }),
+      },
+      "SEMANTIC_OR_ORIGINAL_CHANGE",
+    ],
+  ];
+  for (const [patch, reason] of cases)
+    assert.deepEqual(previewArchitecturePair(Ajv, { ...request, ...patch }), {
+      status: "REJECT",
+      reason,
+      staged: null,
+    });
+  assert.deepEqual(structuredClone(request), frozen);
+  assert.deepEqual(resultBytes, bytesOf(expected));
+  return cases.length + 2;
 }
