@@ -113,3 +113,46 @@ test("D05 rejects loss, duplicate identity, malformed syntax, wrong link or pin"
     assert.throws(() => encodeMapping(original, D02_PIN), /VALUE/u);
   }
 });
+
+test("D05 rejects duplicate property pairs regardless of ordinals, not distinct properties", () => {
+  const original = candidate();
+  const notes = encodeMapping(original, D02_PIN);
+  const two = new Map(notes);
+  two.set("bundle-0.md", two.get("bundle-0.md").replace("property_count: 1", "property_count: 2"));
+  two.set("property-1.md", two.get("property-0.md").replace("ordinal: 0", "ordinal: 1"));
+  assert.throws(() => decodeMapping(two, D02_PIN), /DUPLICATE_PROPERTY/u);
+  original.property_values.push({ ...original.property_values[0] });
+  assert.throws(() => encodeMapping(original, D02_PIN), /DUPLICATE_PROPERTY/u);
+  original.property_values[1].property_id += "-other";
+  assert.deepEqual(decodeMapping(encodeMapping(original, D02_PIN), D02_PIN), original);
+});
+
+test("D05 rendering orders fields canonically regardless of insertion order", () => {
+  function reverseFields(value) {
+    if (Array.isArray(value)) return value.map(reverseFields);
+    if (value !== null && typeof value === "object")
+      return Object.fromEntries(
+        Object.entries(value)
+          .reverse()
+          .map(([k, v]) => [k, reverseFields(v)]),
+      );
+    return value;
+  }
+  const original = candidate();
+  const reordered = reverseFields(original);
+  assert.deepEqual(reordered, original);
+  assert.deepEqual(encodeMapping(reordered, D02_PIN), encodeMapping(original, D02_PIN));
+});
+
+test("D05 rejects YAML nonprintable U+FFFE and U+FFFF in both directions", () => {
+  const original = candidate();
+  const notes = encodeMapping(original, D02_PIN);
+  for (const invalid of ["\ufffe", "\uffff"]) {
+    original.bundle.entity_revisions[0].label = invalid;
+    assert.throws(() => encodeMapping(original, D02_PIN), /VALUE/u);
+    const changed = mutate(notes, "entity-0.md", (s) =>
+      s.replace(/^label: .*$/mu, "label: " + JSON.stringify(invalid)),
+    );
+    assert.throws(() => decodeMapping(changed, D02_PIN), /VALUE/u);
+  }
+});

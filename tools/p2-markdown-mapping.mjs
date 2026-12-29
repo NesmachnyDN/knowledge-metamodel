@@ -74,7 +74,15 @@ function text(value) {
     value.isWellFormed() &&
     !Array.from(value).some((c) => {
       const n = c.charCodeAt(0);
-      return n < 32 || (n >= 127 && n <= 159) || n === 0x2028 || n === 0x2029 || n === 0xfeff;
+      return (
+        n < 32 ||
+        (n >= 127 && n <= 159) ||
+        n === 0x2028 ||
+        n === 0x2029 ||
+        n === 0xfeff ||
+        n === 0xfffe ||
+        n === 0xffff
+      );
     })
   );
 }
@@ -222,6 +230,16 @@ function identities(rows) {
   return found;
 }
 
+function uniqueProperties(rows) {
+  const keys = new Set();
+  for (const row of rows.values()) {
+    if (row.kind !== "property") continue;
+    const key = JSON.stringify([row.entity_revision_id, row.property_id]);
+    requireMapping(!keys.has(key), "DUPLICATE_PROPERTY");
+    keys.add(key);
+  }
+}
+
 function convertReferences(row, convert) {
   const result = { ...row };
   for (const [name, kind] of Object.entries(refs[row.kind] ?? {})) {
@@ -232,7 +250,7 @@ function convertReferences(row, convert) {
 }
 
 function render(row) {
-  const lines = Object.entries(row).map(([k, v]) => k + ": " + JSON.stringify(v));
+  const lines = [...metadata, ...kinds[row.kind]].map((k) => k + ": " + JSON.stringify(row[k]));
   const result = "---\n" + lines.join("\n") + "\n---\n";
   requireMapping(result.length <= 32768, "NOTE_SIZE");
   return result;
@@ -266,6 +284,7 @@ export function encodeMapping(candidate, pin) {
   requireMapping(pin === D02_PIN, "PACKAGE");
   const rows = fromCandidate(candidate);
   const index = identities(rows);
+  uniqueProperties(rows);
   const link = (value, kind) => {
     const target = index.get(identityKey(kind, value));
     requireMapping(target?.kind === kind, "DANGLING_OR_WRONG_LINK");
@@ -321,5 +340,6 @@ export function decodeMapping(notes, pin) {
     return id(target);
   };
   const decoded = new Map([...rows].map(([path, row]) => [path, convertReferences(row, resolve)]));
+  uniqueProperties(decoded);
   return toCandidate(decoded);
 }
