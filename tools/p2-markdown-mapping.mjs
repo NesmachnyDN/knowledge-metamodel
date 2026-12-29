@@ -2,6 +2,12 @@
 export const D02_PIN = "fcaff9ee43a7e9c690a6c2779687b0d99b9bb5bc97f3652968e19f8fce1acf46";
 const LIMIT = 256;
 const MAPPING_VERSION = "d05-research.1";
+// These coordinates belong to the exact D02 manifest identified by D02_PIN.
+const D02_CORE = {
+  candidate_id: "urn:kmm:research:typed:candidate:0.1.0-typed-candidate.2",
+  candidate_version: "0.1.0-typed-candidate.2",
+  core_version: "0.1.0-candidate.1",
+};
 const kinds = {
   bundle: [
     "candidate_id",
@@ -114,6 +120,12 @@ function validateFields(row) {
     requireMapping(valid, "VALUE");
   }
   requireMapping(row.ordinal >= 0 && row.ordinal < LIMIT, "ORDINAL");
+  if (row.kind === "bundle") {
+    requireMapping(
+      Object.entries(D02_CORE).every(([key, value]) => row[key] === value),
+      "RELEASE_COORDINATES",
+    );
+  }
   if (row.kind === "claim") {
     requireMapping(row.evidence_fragments.length === row.evidence_stances.length, "EVIDENCE_PAIR");
     requireMapping(

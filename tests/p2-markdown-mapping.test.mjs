@@ -156,3 +156,45 @@ test("D05 rejects YAML nonprintable U+FFFE and U+FFFF in both directions", () =>
     assert.throws(() => decodeMapping(changed, D02_PIN), /VALUE/u);
   }
 });
+
+test("D05 enforces the exact pinned release coordinates in both directions", () => {
+  const historical = JSON.parse(
+    readFileSync(new URL("./fixtures/p2-architecture/candidate.json", import.meta.url)),
+  );
+  const manifest = JSON.parse(
+    readFileSync(new URL("../profiles/architecture-d02-research/manifest.json", import.meta.url)),
+  );
+  const original = candidate();
+  assert.equal(original.candidate_id, manifest.core.release);
+  assert.equal(original.candidate_version, manifest.core.version);
+  assert.equal(original.bundle.core_version, manifest.core.embedded_version);
+  const notes = encodeMapping(original, D02_PIN);
+  assert.throws(() => encodeMapping(historical, D02_PIN), /RELEASE_COORDINATES/u);
+  const historicalHeader = (s) =>
+    s
+      .replace(JSON.stringify(original.candidate_id), JSON.stringify(historical.candidate_id))
+      .replace(
+        JSON.stringify(original.candidate_version),
+        JSON.stringify(historical.candidate_version),
+      );
+  assert.throws(
+    () => decodeMapping(mutate(notes, "bundle-0.md", historicalHeader), D02_PIN),
+    /RELEASE_COORDINATES/u,
+  );
+  for (const [field, originalValue, wrong] of [
+    ["candidate_id", manifest.core.release, historical.candidate_id],
+    ["candidate_version", manifest.core.version, historical.candidate_version],
+    ["core_version", manifest.core.embedded_version, "0.1.0-candidate.2"],
+  ]) {
+    const changed = structuredClone(original);
+    (field === "core_version" ? changed.bundle : changed)[field] = wrong;
+    assert.throws(() => encodeMapping(changed, D02_PIN), /RELEASE_COORDINATES/u);
+    const changedHeader = (s) =>
+      s.replace(field + ": " + JSON.stringify(originalValue), field + ": " + JSON.stringify(wrong));
+    assert.throws(
+      () => decodeMapping(mutate(notes, "bundle-0.md", changedHeader), D02_PIN),
+      /RELEASE_COORDINATES/u,
+    );
+  }
+  assert.deepEqual(decodeMapping(notes, D02_PIN), original);
+});
