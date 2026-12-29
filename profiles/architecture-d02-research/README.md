@@ -18,3 +18,35 @@ standard test verifies graph projection and cutoff with the existing compiler
 test double. This is research-only KMM evidence for IAC-04, not OKP runtime
 parity, mapping round-trip, publication authorization or normative release.
 Historical package bytes, identities and compatibility pins are unchanged.
+
+## D05 bounded Markdown/Properties research mapping
+
+The research mapper binds the exact D02 manifest pin and maps one bundle header
+and each entity, source, evidence fragment, claim and property record to a
+separate note. Each note has a fixed kind, zero-based collection ordinal and
+package digest and explicit research mapping version d05-research.1. Header collection counts detect absent trailing notes and
+case-colliding paths are refused. Stable semantic IDs and revision IDs are properties, never note
+paths. The supported frontmatter is deliberately narrow: one key and value per
+line, JSON-compatible YAML strings, safe integers and ordered string lists,
+with no body, nested object, alias, implicit coercion, control/line-separator
+characters or unrecognized key.
+References are quoted relative wiki-links to admitted record kinds;
+claim evidence links and stances are paired by index. The locator fields retain
+the exact kind and half-open byte interval. Renaming a note and updating its
+links changes path coordinates only. Decode requires every kind/ordinal and
+reference to be unambiguous and refuses unsupported syntax or loss. Limits: 256
+notes, 256 list entries, 32,768 UTF-16 units per note, 4,096 per string and 240
+per path. No filesystem reads/writes by the pure mapper.
+
+The fixed synthetic candidate is the semantic round-trip oracle, including
+typed integer, evidence roles and IDs. Unit tests cover duplicate keys/IDs and
+ordinals, dangling and wrong-kind links, invalid syntax, changed pin and
+rename. The existing locked Ajv runner re-admits the exact decoded and renamed
+D02 candidates through the canonical structure/graph/history/original gates.
+The mapper itself is not a second schema or a semantic validator; the existing
+admission is required, and no publication is implied. Reuse the P0 TGS loss
+findings (duplicate and dangling links are not safe merely because syntax is
+accepted); no dependency or donor code is adopted. This is research-only
+evidence toward IAC-04-02/03; OKP host adapter, arbitrary YAML/Markdown syntax,
+compatibility, consumer parity and normative package release remain outside
+this increment. Historical package bytes and pins remain unchanged.
