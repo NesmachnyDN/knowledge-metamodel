@@ -109,10 +109,10 @@ node tests/check_p2_detached.mjs /carrier /fixtures /locked-node
 ```
 
 The check uses no producer model directory, LinkML/Python runtime, graph
-database, store or external resolver. These are twelve fixed research
+database, store or external resolver. These are thirteen fixed research
 observations: one exact excerpt with nine completed layers; absent/wrong pin,
 repinned unknown manifest; absent or altered three members; duplicate revision
-at graph cutoff; missing original with no excerpt. No input is changed. The
+and missing referenced entity revision at graph cutoff; missing original with no excerpt. No input is changed. The
 existing byte admission performs the policy checks; the test does not implement
 another schema, loader or validator. The explicit test caller supplies trusted
 synthetic history and originals, not a live consumer or user corpus.

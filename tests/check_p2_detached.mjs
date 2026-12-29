@@ -60,10 +60,12 @@ function admit(input = bytes, pin = manifestPin, availableOriginals = originals)
 }
 
 function refusal(candidate, expected, lastStage, availableOriginals = originals) {
+  const before = structuredClone(candidate);
   const { result, layers } = admit(bytes, manifestPin, availableOriginals)(candidate, selected);
   assert.equal(result.status, expected);
   assert.equal(result.excerpt, null);
   assert.equal(layers.at(-1).stage, lastStage);
+  assert.deepEqual(candidate, before);
 }
 
 const candidate = structuredClone(prior);
@@ -107,6 +109,15 @@ for (const field of ["typedCore", "syntheticProfile", "profileBase"]) {
 const duplicate = structuredClone(candidate);
 duplicate.bundle.entity_revisions.push(structuredClone(duplicate.bundle.entity_revisions[0]));
 refusal(duplicate, "CORE_GRAPH_REJECT", "graph");
+const missingRevision = structuredClone(candidate);
+missingRevision.bundle.entity_revisions = missingRevision.bundle.entity_revisions.filter(
+  ({ revision_id }) => revision_id !== "urn:kmm:example:p2:interface-r1",
+);
+assert.equal(
+  missingRevision.bundle.entity_revisions.length,
+  candidate.bundle.entity_revisions.length - 1,
+);
+refusal(missingRevision, "CORE_GRAPH_REJECT", "graph");
 refusal(candidate, "HISTORY_VALID_NO_EXCERPT", "original-resolution", new Map());
 assert.deepEqual(candidate, before);
 assert.deepEqual(prior, before);
@@ -115,4 +126,4 @@ assert.deepEqual(
   [...originals],
   originalRows.map(({ source_revision_id, utf8 }) => [source_revision_id, Buffer.from(utf8)]),
 );
-console.log("12/12 detached D02 exact-carrier and layer-refusal witnesses PASS; research only");
+console.log("13/13 detached D02 exact-carrier and layer-refusal witnesses PASS; research only");
