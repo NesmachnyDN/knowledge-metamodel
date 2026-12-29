@@ -395,6 +395,17 @@ export function runDirectionalPreviewWitnesses(Ajv) {
   const invalidSource = JSON.parse(original);
   invalidSource.bundle.claim_revisions[0].subject_revision_id = key("unbound");
   const invalidSourceBytes = bytesOf(invalidSource);
+  const duplicateIdentityBytes = Buffer.from(
+    original
+      .toString()
+      .replace('"entity_id":', '"entity_id":"urn:kmm:example:p2:discarded","entity_id":'),
+  );
+  const duplicateRootBytes = Buffer.from(
+    original.toString().replace('"candidate_id":', '"candidate_id":"discarded","candidate_id":'),
+  );
+  assert.notDeepEqual(duplicateIdentityBytes, original);
+  assert.notDeepEqual(duplicateRootBytes, original);
+
   const targetWrongOriginal = context("d02");
   targetWrongOriginal.originals.set(key("source-r1"), Buffer.from("wrong"));
 
@@ -404,6 +415,15 @@ export function runDirectionalPreviewWitnesses(Ajv) {
     [{ targetPin: "latest" }, "DIRECTION_OR_PIN"],
     [{ sourcePin: undefined }, "DIRECTION_OR_PIN"],
     [{ originalPin: "0".repeat(64) }, "ORIGINAL_PIN"],
+    [
+      { originalBytes: duplicateIdentityBytes, originalPin: hash(duplicateIdentityBytes) },
+      "ORIGINAL_BYTES",
+    ],
+    [
+      { originalBytes: duplicateRootBytes, originalPin: hash(duplicateRootBytes) },
+      "ORIGINAL_BYTES",
+    ],
+
     [{ originalBytes: Buffer.concat([original, Buffer.from(" ")]) }, "ORIGINAL_PIN"],
     [{ originalBytes: wrongRelease, originalPin: hash(wrongRelease) }, "SOURCE_RELEASE"],
     [{ sourcePackage: d02 }, "SOURCE_ADMISSION"],

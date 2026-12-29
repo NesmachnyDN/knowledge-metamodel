@@ -335,7 +335,7 @@ test("D04 D02 graph gate rejects before history or original resolution", () => {
 });
 
 test("D06/D07 explicit directional preview reuses pinned package admission without writes", () => {
-  assert.equal(runDirectionalPreviewWitnesses(compiler([])), 20);
+  assert.equal(runDirectionalPreviewWitnesses(compiler([])), 22);
 });
 
 for (const variant of ["retained", "explicit"]) {

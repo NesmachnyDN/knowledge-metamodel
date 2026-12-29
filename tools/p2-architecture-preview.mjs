@@ -18,8 +18,17 @@ function snapshot(raw) {
   return Buffer.from(raw);
 }
 
-function parse(raw) {
-  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw));
+function parse(raw, formatted = false) {
+  const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(raw);
+  const candidate = JSON.parse(text);
+  // Only JSON formatting whitespace outside quoted strings may be discarded.
+  // Comparing the complete token representation rejects duplicate members at
+  // any depth, noncanonical escapes/numbers and other lossy interpretations.
+  const tokens = formatted
+    ? text.replace(/"(?:[^"\\]|\\.)*"|[ \t\r\n]+/gu, (part) => (part.startsWith('"') ? part : ""))
+    : text;
+  if (tokens !== JSON.stringify(candidate)) throw Error("PREVIEW_NONCANONICAL_JSON");
+  return candidate;
 }
 
 function coordinates(candidate, version) {
@@ -45,7 +54,7 @@ function pinnedOriginal(bytes, pin) {
   try {
     const raw = snapshot(bytes);
     if (digest(raw) !== pin) return reject("ORIGINAL_PIN");
-    return { candidate: parse(raw) };
+    return { candidate: parse(raw, true) };
   } catch {
     return reject("ORIGINAL_BYTES");
   }
@@ -54,11 +63,7 @@ function pinnedOriginal(bytes, pin) {
 function stagedCandidate(expected, bytes) {
   if (bytes === undefined) return structuredClone(expected);
   const raw = snapshot(bytes);
-  const candidate = parse(raw);
-  // A staging snapshot must be canonical JSON; duplicate keys, noncanonical
-  // syntax and malformed UTF-8 cannot be hidden.
-  if (!raw.equals(Buffer.from(JSON.stringify(candidate)))) throw Error("PREVIEW_STAGED_BYTES");
-  return candidate;
+  return parse(raw);
 }
 
 /**

@@ -62,7 +62,9 @@ unknown pins, including "latest", and mixed package members reject.
 
 The pure no-write witness validates the supplied independently pinned synthetic
 original and the exact source package through the existing canonical admission
-before staging. Only the Typed Core candidate release envelope changes;
+before staging. Source JSON may contain formatting whitespace outside strings,
+but must otherwise round-trip as the same complete token representation; duplicate
+members at any depth, noncanonical escapes/numbers and malformed UTF-8 reject. Only the Typed Core candidate release envelope changes;
 the target package must independently admit the staged candidate. Deep equality
 against the narrowly transformed source retains semantic and revision IDs,
 typed properties, graph/evidence references, roles and locators, and both
