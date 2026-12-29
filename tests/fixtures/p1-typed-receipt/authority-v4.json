@@ -1,0 +1,67 @@
+{
+  "authority_version": 4,
+  "prior_authority_sha256": "619376fe3f5acafe0c3a1173a0f30e44fa398483fa731f63ed2da59ead0d9ba5",
+  "handler_sha256": "d2d5c1258c92b3006a5c65b4bb408bafbbe5920bea767c1110b633a59560b632",
+  "variants": {
+    "retained": [
+      {
+        "request_id": "p1-receipt-a-full",
+        "expected_receipt_sha256": "74a82508ab26c15028db0d36268b43fba48639c44f450c57f634b4c1c3a48392"
+      },
+      {
+        "request_id": "p1-receipt-b-full",
+        "expected_receipt_sha256": "f836e3b238a7ba30b6a95e997f54f2d1367a9c45b0da5592ea2cfdb3305e4f20"
+      },
+      {
+        "request_id": "p1-receipt-a-unavailable",
+        "expected_receipt_sha256": "67f0f564af6e69f0b96360a24abccf87da21c66632773d51509b52bed0449eed"
+      },
+      {
+        "request_id": "p1-receipt-b-unavailable",
+        "expected_receipt_sha256": "d30ee6bddfcddfa2b6d3dcac036b45715b05fe414348ba2e4baeefc09cb9d68e"
+      },
+      {
+        "request_id": "p1-receipt-a-wrong-original",
+        "expected_receipt_sha256": "0b9fac214fca64c3c5345caedfa0b4e3dd8bda52c66d6afb04dc14988a8b8704"
+      },
+      {
+        "request_id": "p1-receipt-selector-mismatch",
+        "expected_receipt_sha256": "a6431d5361f167739cd286c4fe5382f1ca20d88119233758ad47d3cb54084987"
+      },
+      {
+        "request_id": "p1-receipt-context-mismatch",
+        "expected_receipt_sha256": "8a7f9c2c2899cc94ff8666d5807181f9c76f2c59d0c19577adfd6c94d5a739d0"
+      }
+    ],
+    "explicit": [
+      {
+        "request_id": "p1-receipt-a-full",
+        "expected_receipt_sha256": "2b6c9ceb753ed5d20e2077844ebf0863477b7926215e93023e5091528dc0e9b1"
+      },
+      {
+        "request_id": "p1-receipt-b-full",
+        "expected_receipt_sha256": "e25329ac70925ff24c6338b3caf787763cfca6fcaaefb617a2e1b2caace7ca88"
+      },
+      {
+        "request_id": "p1-receipt-a-unavailable",
+        "expected_receipt_sha256": "c2514bb716c22f5ac3c16e3134c106c9ee8fc9b2dd7d893ef9a98f30ac491a1e"
+      },
+      {
+        "request_id": "p1-receipt-b-unavailable",
+        "expected_receipt_sha256": "8c737bcb86ba8b67fe386c6c56aa455678e3d8c873af12c6bfe812a50242dff7"
+      },
+      {
+        "request_id": "p1-receipt-a-wrong-original",
+        "expected_receipt_sha256": "315dc7d94fcf2eb7218c7165d45315a43dd30c64548757aee6d9965d0062dce4"
+      },
+      {
+        "request_id": "p1-receipt-selector-mismatch",
+        "expected_receipt_sha256": "9afb2722214929bd294f09558c3620ee8a07935bcae8bc907eaa289bf7d117bb"
+      },
+      {
+        "request_id": "p1-receipt-context-mismatch",
+        "expected_receipt_sha256": "959cc9d546d393895b9510f61ad0599058c0ea33f6ee680ef771149ea39f5a7d"
+      }
+    ]
+  }
+}
