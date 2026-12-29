@@ -65,7 +65,14 @@ function context(version) {
   };
 }
 
-function run(Ajv, version, change = () => {}, variant = "exact", selected = fragment) {
+function run(
+  Ajv,
+  version,
+  change = () => {},
+  variant = "exact",
+  selected = fragment,
+  trace = false,
+) {
   const trusted = context(version);
   const candidate = structuredClone(trusted.prior);
   if (variant === "missing") trusted.originals.clear();
@@ -77,6 +84,7 @@ function run(Ajv, version, change = () => {}, variant = "exact", selected = frag
     architecturePackage(version),
     variants[version].manifestPin,
     trusted,
+    trace,
   );
   change(candidate);
   const input = JSON.stringify(candidate);
@@ -225,6 +233,40 @@ export function runArchitectureVectors(Ajv, realCompiler = false, version = "his
     /PACKAGE_MANIFEST_DIGEST_MISMATCH/,
   );
   return cases.length + 7;
+}
+
+/** D04 detached research: exact D02 package, graph gate before history/resolution. */
+export function runD04GraphWitnesses(Ajv) {
+  const cases = [
+    (b) => b.entity_revisions.push(structuredClone(b.entity_revisions[0])),
+    (b) => {
+      b.claim_revisions[0].revision_id = b.entity_revisions[0].revision_id;
+    },
+    (b) => b.evidence_fragments.push(structuredClone(b.evidence_fragments[0])),
+    (b) => {
+      b.evidence_fragments[0].source_revision_id = key("unbound-source");
+    },
+    (b) => {
+      b.claim_revisions[0].evidence[0].fragment_id = key("unbound-fragment");
+    },
+    (b) => b.claim_revisions[0].evidence.push(structuredClone(b.claim_revisions[0].evidence[0])),
+    (b) => {
+      b.evidence_fragments[0].locator.end = b.evidence_fragments[0].locator.start;
+    },
+  ];
+  for (const change of cases) {
+    const observed = run(Ajv, "d02", (c) => change(c.bundle), "exact", fragment, true);
+    assert.deepEqual(observed, {
+      result: { status: "CORE_GRAPH_REJECT", excerpt: null },
+      layers: [
+        { stage: "profile-admission", outcome: "PASS" },
+        { stage: "embedded-release-guard", outcome: "PASS" },
+        { stage: "structure", outcome: "PASS" },
+        { stage: "graph", outcome: "REJECT" },
+      ],
+    });
+  }
+  return cases.length;
 }
 
 /** Type membership is not a claim; omission is not proof of absence either. */
