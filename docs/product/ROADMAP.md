@@ -81,6 +81,15 @@ a change, and use only synthetic examples. Any normative change requires
 a separate owner-approved contract, conformance cases, version/compatibility
 decision, independent review and coordinated IAC assessment.
 
+## Incremental agent engineering efficiency
+
+[ENG-SCOPE-COST-01](https://github.com/NesmachnyDN/knowledge-metamodel/issues/50) coordinates with [the counterpart issue](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/248). Owner-approved 2026-12-29; not a new product phase or runtime dependency.
+
+1. Adopt the [minimal sufficient change policy](../development/SDD.md#minimal-sufficient-change) in existing engineering documentation and PR scope receipts.
+2. On eligible new tasks, pilot explicit non-goals, rollback and requirement/change/test/outcome trace with existing scoped role packets and independent review. Keep in-flight work and current priority unchanged.
+3. Establish measured baseline and assess existing receipt/dashboard coverage before incremental improvements, with unknown metrics disclosed. Compare equivalent accepted results; no speculative architecture simplification.
+4. Only after evidence, qualify necessary pipeline changes separately, using existing orchestration, tests and rollback; no new gate, service or persistent data store.
+
 ## Coordinated delivery with OKP
 
 Follow the [KMM–OKP integration contract](../integration/okp-contract.md) and its IAC milestones. P1 supplies core identity/revision/evidence and the first minimal local package; P2 supplies the actual profile, graph constraints, supported mapping and minimal offline consumer/preview proof **before OKP P2 semantic implementation**. This pulls forward only the required subset of P3/P5, not full later phases. P4 qualification semantics precede OKP P4 evolution. OKP P1 lexical search remains independent of KMM runtime; coordinate interfaces, not lockstep release schedules.
