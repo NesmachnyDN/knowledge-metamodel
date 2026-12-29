@@ -30,3 +30,5 @@
 Local AGENTS files are warranted only by distinct, nonredundant local invariants.
 
 - Apply [proportionate engineering and evidence reuse](docs/development/SDD.md#proportionate-engineering-and-evidence-reuse) with the shared CAD; no change to KMM normative contracts or mandatory Quality Gates.
+
+- Apply Simplicity First, No Unrequested Features and AI Cost Awareness under the [minimal sufficient change policy](docs/development/SDD.md#minimal-sufficient-change). Meet accepted requirements and quality controls; do not introduce speculative abstractions or functionality.
