@@ -73,6 +73,8 @@ Preserve local quick, hosted required CI, scope and Vault safeguards, expected-
 HEAD protected merge, post-merge CI and Product Alignment. Measure actual
 attempts, latency and usage per accepted result; do not claim unmeasured savings.
 
+Under the [2026-12-29 owner continuity decision](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/7#issuecomment-8173782547), keep the KMM and OKP product queues independently eligible; a blocker in one repository must not idle the other. Target 10–20 minutes for a small PR from opening to protected develop merge; at 20 minutes record actual stage, wait/rework, cause and next action without bypassing any gate. Prepare exact evidence and affected-test checks before review; evidence-only requests resume from changed evidence, not author inference. Measure accepted usable results and post-merge/operational acceptance separately. Retain all exact independent review, CI, resource, and Vault controls; no new parallel author in a repository or paid fallback.
+
 Shared CAD remains authoritative for engineering control; KMM retains independent normative ownership and acceptance.
 
 ## Four landscapes and KMM consumer validation

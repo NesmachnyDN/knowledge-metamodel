@@ -8,7 +8,8 @@ const digest = (value) => hash(Buffer.from(JSON.stringify(value)));
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url));
 const authorityPin = "6a738c4cc58fac22309b7e81b94b92b2d4ab41b69b702ed9ab4966f6c2ef6b82";
 const priorAuthorityPin = "a1daf9d6cfeb781efd8ad88d6a92470d2ffe5e7d7abfdf0b5b88b06344346335";
-const currentAuthorityPin = "619376fe3f5acafe0c3a1173a0f30e44fa398483fa731f63ed2da59ead0d9ba5";
+const traceAuthorityPin = "619376fe3f5acafe0c3a1173a0f30e44fa398483fa731f63ed2da59ead0d9ba5";
+const currentAuthorityPin = "f8ec7c13319caa41274bcdb23fc000f904d82fd9304a937774960c0bb56e6b75";
 const packageRoots = {
   retained: "model/p1-resource-identity/",
   explicit: "model/p1-explicit-identities/",
@@ -30,22 +31,29 @@ export function loadReceiptInputs(variant) {
   const revisionBytes = read("tests/fixtures/p1-typed-receipt/authority-v2.json");
   assert.equal(hash(revisionBytes), priorAuthorityPin, "prior fixture authority changed");
   const traceBytes = read("tests/fixtures/p1-typed-receipt/authority-v3.json");
-  assert.equal(hash(traceBytes), currentAuthorityPin, "current fixture authority changed");
+  assert.equal(hash(traceBytes), traceAuthorityPin, "trace fixture authority changed");
+  const currentBytes = read("tests/fixtures/p1-typed-receipt/authority-v4.json");
+  assert.equal(hash(currentBytes), currentAuthorityPin, "current fixture authority changed");
   const original = JSON.parse(oracleBytes);
   const revision = JSON.parse(revisionBytes);
   const trace = JSON.parse(traceBytes);
+  const current = JSON.parse(currentBytes);
   assert.equal(revision.authority_version, 2);
   assert.equal(revision.historical_authority_sha256, authorityPin);
   assert.equal(trace.authority_version, 3);
   assert.equal(trace.prior_authority_sha256, priorAuthorityPin);
+  assert.equal(current.authority_version, 4);
+  assert.equal(current.prior_authority_sha256, traceAuthorityPin);
   const selected = revision.variants[variant];
   const traced = trace.variants[variant];
+  const updated = current.variants[variant];
   assert.equal(selected.outcomes.length, original.cases.length);
   assert.equal(traced.length, original.cases.length);
+  assert.equal(updated.length, original.cases.length);
   const oracle = {
     ...original,
     contract: trace.receipt_contract,
-    pins: { ...original.pins, ...selected.package_pins, handler: trace.handler_sha256 },
+    pins: { ...original.pins, ...selected.package_pins, handler: current.handler_sha256 },
     layer_paths: trace.layer_paths,
     cutoffs: trace.cutoffs,
     candidate_sha256: selected.candidate_sha256,
@@ -54,10 +62,11 @@ export function loadReceiptInputs(variant) {
       const expected = selected.outcomes[i];
       assert.equal(row.request.request_id, expected.request_id);
       assert.equal(row.request.request_id, traced[i].request_id);
+      assert.equal(row.request.request_id, updated[i].request_id);
       return {
         ...row,
         expected_result_sha256: expected.expected_result_sha256,
-        expected_receipt_sha256: traced[i].expected_receipt_sha256,
+        expected_receipt_sha256: updated[i].expected_receipt_sha256,
       };
     }),
   };

@@ -245,40 +245,66 @@ class PackageAdmissionTests(unittest.TestCase):
             os.close(descriptor)
 
     def test_architecture_package_selection_and_cross_profile_refusal(self) -> None:
-        architecture = ROOT / "profiles/architecture"
-        retained = ROOT / "model/p1-resource-identity"
-        raw = (architecture / "manifest.json").read_bytes()
-        pin = admission.ARCHITECTURE_MANIFEST_SHA256
-        self.assertEqual(sha256(raw).hexdigest(), pin)
-        manifest = json.loads(raw)
-        self.assertEqual(manifest["core"], json.loads(MANIFEST)["core"])
-        self.assertEqual(manifest["members"][:2], json.loads(MANIFEST)["members"][:2])
-        self.assertEqual(
-            manifest["profile"]["release"],
-            json.loads((architecture / NAMES[2]).read_bytes())["profile_id"],
-        )
-        self.assertEqual(set(manifest["compatibility"].values()), {"unknown-not-claimed"})
-        self.assertEqual(
-            tuple((row["path"], row["sha256"]) for row in manifest["members"]),
-            admission._ARCHITECTURE_MEMBERS,
-        )
-        manifest_path = self.package / "manifest.json"
-        manifest_path.write_bytes(raw)
-        for name in NAMES[:2]:
-            (self.package / name).write_bytes((retained / name).read_bytes())
-        profile = (architecture / NAMES[2]).read_bytes()
-        profile_path = self.package / NAMES[2]
-        profile_path.write_bytes(profile)
-        self.assertEqual(admission.admit(self.package, pin).profile_base, profile)
-        with self.assertRaisesRegex(admission.AdmissionError, "MANIFEST_DIGEST_MISMATCH"):
-            admission.admit(self.package, admission.MANIFEST_SHA256)
-        profile_path.write_bytes(PROFILE)
-        with self.assertRaisesRegex(admission.AdmissionError, "MEMBER_DIGEST_MISMATCH"):
-            admission.admit(self.package, pin)
-        manifest_path.write_bytes(MANIFEST)
-        profile_path.write_bytes(profile)
-        with self.assertRaisesRegex(admission.AdmissionError, "MEMBER_DIGEST_MISMATCH"):
-            admission.admit(self.package, admission.MANIFEST_SHA256)
+        for folder, model, pin, base_pin, member_pins in (
+            (
+                "architecture",
+                "p1-resource-identity",
+                admission.ARCHITECTURE_MANIFEST_SHA256,
+                admission.MANIFEST_SHA256,
+                admission._ARCHITECTURE_MEMBERS,
+            ),
+            (
+                "architecture-d02-research",
+                "p1-explicit-identities",
+                admission.ARCHITECTURE_D02_MANIFEST_SHA256,
+                admission.EXPLICIT_MANIFEST_SHA256,
+                admission._ARCHITECTURE_D02_MEMBERS,
+            ),
+        ):
+            with self.subTest(profile=folder):
+                architecture = ROOT / "profiles" / folder
+                core = ROOT / "model" / model
+                base_manifest = (core / "manifest.json").read_bytes()
+                raw = (architecture / "manifest.json").read_bytes()
+                self.assertEqual(sha256(raw).hexdigest(), pin)
+                manifest = json.loads(raw)
+                self.assertEqual(manifest["core"], json.loads(base_manifest)["core"])
+                self.assertEqual(manifest["members"][:2], json.loads(base_manifest)["members"][:2])
+                self.assertEqual(
+                    manifest["profile"]["release"],
+                    json.loads((architecture / NAMES[2]).read_bytes())["profile_id"],
+                )
+                self.assertEqual(set(manifest["compatibility"].values()), {"unknown-not-claimed"})
+                self.assertEqual(
+                    tuple((row["path"], row["sha256"]) for row in manifest["members"]),
+                    member_pins,
+                )
+                manifest_path = self.package / "manifest.json"
+                manifest_path.write_bytes(raw)
+                for name in NAMES[:2]:
+                    (self.package / name).write_bytes((core / name).read_bytes())
+                profile = (architecture / NAMES[2]).read_bytes()
+                profile_path = self.package / NAMES[2]
+                profile_path.write_bytes(profile)
+                self.assertEqual(admission.admit(self.package, pin).profile_base, profile)
+                with self.assertRaisesRegex(admission.AdmissionError, "MANIFEST_DIGEST_MISMATCH"):
+                    admission.admit(self.package, base_pin)
+                profile_path.write_bytes(PROFILE)
+                with self.assertRaisesRegex(admission.AdmissionError, "MEMBER_DIGEST_MISMATCH"):
+                    admission.admit(self.package, pin)
+                manifest_path.write_bytes(base_manifest)
+                profile_path.write_bytes(profile)
+                with self.assertRaisesRegex(admission.AdmissionError, "MEMBER_DIGEST_MISMATCH"):
+                    admission.admit(self.package, base_pin)
+                manifest_path.write_bytes(raw)
+                profile_path.write_bytes(profile)
+                other_folder = (
+                    "architecture-d02-research" if folder == "architecture" else "architecture"
+                )
+                other_profile = (ROOT / "profiles" / other_folder / NAMES[2]).read_bytes()
+                profile_path.write_bytes(other_profile)
+                with self.assertRaisesRegex(admission.AdmissionError, "MEMBER_DIGEST_MISMATCH"):
+                    admission.admit(self.package, pin)
 
     def test_explicit_revision_exact_policy(self) -> None:
         explicit = ROOT / "model/p1-explicit-identities"

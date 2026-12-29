@@ -318,14 +318,15 @@ test("legacy profile pin refusals and exact duplicate/conflict controls remain s
   );
 });
 
-test("minimal architecture profile uses a distinct exact package and the same layered inlet", () => {
-  checkArchitectureIdentities();
-  assert.equal(runArchitectureVectors(compiler([])), 17);
-});
-
-test("architecture type membership does not require or generate a relation", () => {
-  checkTypeMembershipBoundary(compiler([]));
-});
+for (const version of ["historical", "d02"]) {
+  test("architecture exact package and layered inlet: " + version, () => {
+    checkArchitectureIdentities(version);
+    assert.equal(runArchitectureVectors(compiler([]), false, version), 17);
+  });
+  test("type membership does not require or generate a relation: " + version, () => {
+    checkTypeMembershipBoundary(compiler([]), version);
+  });
+}
 
 for (const variant of ["retained", "explicit"]) {
   test("fixed typed receipt distinguishes exact sources: " + variant, () => {

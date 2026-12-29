@@ -105,3 +105,16 @@ cover profile/structure rejection; they are not actual malformed package
 or real compiler evidence. The opt-in runner executes real Ajv for the
 applicable cases only. All actual new qualification, independent detached
 acceptance, P1/IAC exit and production claims remain separate.
+
+## D02 research composition — handler-only authority revision
+
+Historical authorities v1–v3 and their execution trees remain immutable. The
+[bounded freeze](https://github.com/NesmachnyDN/knowledge-metamodel/issues/3#issuecomment-8175181540)
+records an offline locked-Ajv replay of all 14 v3 receipts at accepted develop 6023303. Authority v4 chains v3 and changes only the bound handler hash and
+resulting receipt digests: the sole handler change is the explicit D02 research
+composition manifest admission. Expected digests were independently predicted
+from the validated historical receipts, replacing only the handler field, not
+from new handler outputs. The wire contract, result digests, request/context
+pins and layer expectations are unchanged. The new exact-handler witness still
+requires actual execution and independent acceptance; no normative package,
+IAC or production trust claim follows.

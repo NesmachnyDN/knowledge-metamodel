@@ -12,24 +12,50 @@ const exact = (path, pin) => {
   return JSON.parse(raw);
 };
 
-const manifestPin = "5c16afc1249f1518020c5efcb99c4f0b8484e8b23213dd9b1df0a4dc3e8d00b8";
+const variants = {
+  historical: {
+    model: "../model/p1-resource-identity/",
+    profile: "../profiles/architecture/",
+    manifestPin: "5c16afc1249f1518020c5efcb99c4f0b8484e8b23213dd9b1df0a4dc3e8d00b8",
+    priorManifestPin: "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57",
+    profileId: "urn:kmm:research:architecture-profile:0.1.0-candidate.1",
+    profileSha256: "4f1a1aa57de9b32373e88731015306c4a18ee7f94cd30db8b4fbad8bd0f871ba",
+    typedSchemaSha256: "5b7ecb9162b8c9e02154a2dc481738fc69dc901b4e46b58b1226c2ae79ce0ce1",
+    candidateVersion: "0.1.0-typed-candidate.1",
+  },
+  d02: {
+    model: "../model/p1-explicit-identities/",
+    profile: "../profiles/architecture-d02-research/",
+    manifestPin: "fcaff9ee43a7e9c690a6c2779687b0d99b9bb5bc97f3652968e19f8fce1acf46",
+    priorManifestPin: "c269c20bb47c5ddde2dedb3bff8e8ff28b338ccdb72c46b0fa7ed6ea6760cfc0",
+    profileId: "urn:kmm:research:architecture-profile:0.1.0-candidate.2",
+    profileSha256: "ec4da458d98b7d549447070729db63499aa3d30ea49d780dc2cfd215579a7f93",
+    typedSchemaSha256: "4d363d9d934473dc587feb6c0a9324221324effb68f69e8b8b276c05cf534830",
+    candidateVersion: "0.1.0-typed-candidate.2",
+  },
+};
+function coordinates(candidate, version) {
+  candidate.candidate_version = variants[version].candidateVersion;
+  candidate.candidate_id = "urn:kmm:research:typed:candidate:" + candidate.candidate_version;
+}
 const priorPin = "4c24e101cabb989aa55471f3e09c6b9e9b0658a8370d2af93743311596099a49";
 const originalPin = "9879bd3aba2ac3053b3f47785ef2f5a1d3ba1452964ae2f64c71452b9314a5ac";
 const key = (name) => "urn:kmm:example:p2:" + name;
 const fragment = key("ev-1");
 
-export function architecturePackage() {
-  const base = "../model/p1-resource-identity/";
+export function architecturePackage(version = "historical") {
+  const { model: base, profile } = variants[version];
   return {
-    manifest: read("../profiles/architecture/manifest.json"),
+    manifest: read(profile + "manifest.json"),
     typedCore: read(base + "typed-core.json"),
     syntheticProfile: read(base + "synthetic-profile.json"),
-    profileBase: read("../profiles/architecture/profile-base.json"),
+    profileBase: read(profile + "profile-base.json"),
   };
 }
 
-function context() {
+function context(version) {
   const prior = exact("./fixtures/p2-architecture/candidate.json", priorPin);
+  coordinates(prior, version);
   const raws = exact("./fixtures/p2-architecture/originals.json", originalPin);
   return {
     prior,
@@ -39,14 +65,19 @@ function context() {
   };
 }
 
-function run(Ajv, change = () => {}, variant = "exact", selected = fragment) {
-  const trusted = context();
+function run(Ajv, version, change = () => {}, variant = "exact", selected = fragment) {
+  const trusted = context(version);
   const candidate = structuredClone(trusted.prior);
   if (variant === "missing") trusted.originals.clear();
   if (variant === "wrong") trusted.originals.set(key("source-r1"), Buffer.from("wrong"));
   const before = JSON.stringify(trusted.prior);
   const originals = JSON.stringify([...trusted.originals]);
-  const admission = configurePackageAdmission(Ajv, architecturePackage(), manifestPin, trusted);
+  const admission = configurePackageAdmission(
+    Ajv,
+    architecturePackage(version),
+    variants[version].manifestPin,
+    trusted,
+  );
   change(candidate);
   const input = JSON.stringify(candidate);
   const result = admission(candidate, selected);
@@ -56,16 +87,25 @@ function run(Ajv, change = () => {}, variant = "exact", selected = fragment) {
   return result;
 }
 
-export function runArchitectureVectors(Ajv, realCompiler = false) {
-  const baseline = run(Ajv);
+export function runArchitectureVectors(Ajv, realCompiler = false, version = "historical") {
+  const {
+    model: base,
+    manifestPin,
+    priorManifestPin,
+    profileId,
+    profileSha256,
+    typedSchemaSha256,
+  } = variants[version];
+  const evaluate = (...args) => run(Ajv, version, ...args);
+  const baseline = evaluate();
   assert.deepEqual(baseline, {
     status: "ACCEPT_EXCERPT",
     excerpt: "Сервис предоставляет Customer API.",
-    profileId: "urn:kmm:research:architecture-profile:0.1.0-candidate.1",
-    profileSha256: "4f1a1aa57de9b32373e88731015306c4a18ee7f94cd30db8b4fbad8bd0f871ba",
-    typedSchemaSha256: "5b7ecb9162b8c9e02154a2dc481738fc69dc901b4e46b58b1226c2ae79ce0ce1",
+    profileId,
+    profileSha256,
+    typedSchemaSha256,
   });
-  assert.equal(run(Ajv, undefined, "exact", key("ev-2")).excerpt, "Сервис читает Customer record.");
+  assert.equal(evaluate(undefined, "exact", key("ev-2")).excerpt, "Сервис читает Customer record.");
   const cases = [
     [
       "TYPE_UNDECLARED",
@@ -144,22 +184,23 @@ export function runArchitectureVectors(Ajv, realCompiler = false) {
       ],
     );
   for (const [status, mutate] of cases)
-    assert.deepEqual(run(Ajv, mutate), { status, excerpt: null }, status);
+    assert.deepEqual(evaluate(mutate), { status, excerpt: null }, status);
   for (const [variant, status] of [
     ["missing", "HISTORY_VALID_NO_EXCERPT"],
     ["wrong", "CORE_ORIGINAL_REJECT"],
   ])
-    assert.deepEqual(run(Ajv, undefined, variant), { status, excerpt: null });
+    assert.deepEqual(evaluate(undefined, variant), { status, excerpt: null });
 
-  const base = "../model/p1-resource-identity/";
-  const priorManifestPin = "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57";
   assert.throws(
     () =>
       configurePackageAdmission(
         Ajv,
-        { ...architecturePackage(), profileBase: read(base + "profile-base.json") },
+        {
+          ...architecturePackage(version),
+          profileBase: read("./fixtures/p1-typed-core/profile-base.json"),
+        },
         manifestPin,
-        context(),
+        context(version),
       ),
     /PACKAGE_MEMBER_DIGEST_MISMATCH/,
   );
@@ -167,31 +208,37 @@ export function runArchitectureVectors(Ajv, realCompiler = false) {
     () =>
       configurePackageAdmission(
         Ajv,
-        { ...architecturePackage(), manifest: read(base + "manifest.json") },
+        { ...architecturePackage(version), manifest: read(base + "manifest.json") },
         priorManifestPin,
-        context(),
+        context(version),
       ),
     /PACKAGE_MEMBER_DIGEST_MISMATCH/,
   );
   assert.throws(
-    () => configurePackageAdmission(Ajv, architecturePackage(), priorManifestPin, context()),
+    () =>
+      configurePackageAdmission(
+        Ajv,
+        architecturePackage(version),
+        priorManifestPin,
+        context(version),
+      ),
     /PACKAGE_MANIFEST_DIGEST_MISMATCH/,
   );
   return cases.length + 7;
 }
 
 /** Type membership is not a claim; omission is not proof of absence either. */
-export function checkTypeMembershipBoundary(Ajv) {
-  const result = run(Ajv, (candidate) => {
+export function checkTypeMembershipBoundary(Ajv, version = "historical") {
+  const result = run(Ajv, version, (candidate) => {
     candidate.bundle.claim_revisions = [];
   });
-  assert.deepEqual(result, run(Ajv));
+  assert.deepEqual(result, run(Ajv, version));
   // run() also proves input, prior and originals remain byte-for-byte unchanged.
   // This is an excerpt resolution result, never a materialized relation or truth claim.
 }
 
-export function checkArchitectureIdentities() {
-  const profile = JSON.parse(architecturePackage().profileBase);
+export function checkArchitectureIdentities(version = "historical") {
+  const profile = JSON.parse(architecturePackage(version).profileBase);
   const allocations = JSON.parse(read("../model/p1-resource-identity/semantic-allocations.json"));
   const reserved = new Set(allocations.allocations.map(({ reserved_id }) => reserved_id));
   const types = profile.types.map(({ type_id }) => type_id);
@@ -213,5 +260,17 @@ export function checkArchitectureIdentities() {
   for (const { domain_type_id, range_type_id } of profile.relations) {
     assert(types.includes(domain_type_id));
     assert(types.includes(range_type_id));
+  }
+}
+
+export function checkArchitectureVersionRefusals(Ajv) {
+  for (const [current, other] of [
+    ["historical", "d02"],
+    ["d02", "historical"],
+  ]) {
+    assert.deepEqual(
+      run(Ajv, current, (candidate) => coordinates(candidate, other)),
+      { status: "TYPED_STRUCTURE_REJECT", excerpt: null },
+    );
   }
 }
