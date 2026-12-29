@@ -7,6 +7,7 @@ import {
   runArchitectureVectors,
   checkTypeMembershipBoundary,
   checkArchitectureVersionRefusals,
+  runD04GraphWitnesses,
 } from "./p2-architecture-vectors.mjs";
 
 const [, , lock] = process.argv;
@@ -20,6 +21,10 @@ for (const version of ["historical", "d02"]) {
   checkTypeMembershipBoundary(Ajv, version);
 }
 checkArchitectureVersionRefusals(Ajv);
+assert.equal(runD04GraphWitnesses(Ajv), 7);
+console.log(
+  "7/7 D04 exact D02 package graph-layer refusal witnesses; no history or original resolution",
+);
 console.log(
   "38/38 exact historical and D02 architecture outcomes; membership and reciprocal structural refusal PASS",
 );

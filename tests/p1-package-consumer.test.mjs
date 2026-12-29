@@ -18,6 +18,7 @@ import {
   checkArchitectureIdentities,
   checkTypeMembershipBoundary,
   runArchitectureVectors,
+  runD04GraphWitnesses,
 } from "./p2-architecture-vectors.mjs";
 
 const MANIFEST_PIN = "d7f4d833d968709f571708a9a32d93557fe2889ea9d6c16dc4f8930edcabcd57";
@@ -327,6 +328,10 @@ for (const version of ["historical", "d02"]) {
     checkTypeMembershipBoundary(compiler([]), version);
   });
 }
+
+test("D04 D02 graph gate rejects before history or original resolution", () => {
+  assert.equal(runD04GraphWitnesses(compiler([])), 7);
+});
 
 for (const variant of ["retained", "explicit"]) {
   test("fixed typed receipt distinguishes exact sources: " + variant, () => {
