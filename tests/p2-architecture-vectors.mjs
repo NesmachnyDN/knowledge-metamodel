@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 import { configurePackageAdmission } from "../tools/p1-typed-core-admission.mjs";
+import { D02_PIN, decodeMapping, encodeMapping } from "../tools/p2-markdown-mapping.mjs";
 
 const hash = (raw) => createHash("sha256").update(raw).digest("hex");
 const read = (path) => readFileSync(new URL(path, import.meta.url));
@@ -267,6 +268,30 @@ export function runD04GraphWitnesses(Ajv) {
     });
   }
   return cases.length;
+}
+
+/** D05 real compiler admission of the exact lossless D02 mapping and path rename. */
+export function runD05MappingWitnesses(Ajv) {
+  const trusted = context("d02");
+  const original = structuredClone(trusted.prior);
+  const originalBytes = JSON.stringify([...trusted.originals]);
+  const notes = encodeMapping(original, D02_PIN);
+  const renamed = new Map(
+    [...notes].map(([path, note]) => [
+      path === "source-0.md" ? "renamed-source.md" : path,
+      note.replaceAll("[[source-0]]", "[[renamed-source]]"),
+    ]),
+  );
+  const admission = configurePackageAdmission(Ajv, architecturePackage("d02"), D02_PIN, trusted);
+  const expected = run(Ajv, "d02");
+  for (const mapped of [notes, renamed]) {
+    const decoded = decodeMapping(mapped, D02_PIN);
+    assert.deepEqual(decoded, original);
+    assert.deepEqual(admission(decoded, fragment), expected);
+  }
+  assert.deepEqual(trusted.prior, original);
+  assert.equal(JSON.stringify([...trusted.originals]), originalBytes);
+  return 2;
 }
 
 /** Type membership is not a claim; omission is not proof of absence either. */
