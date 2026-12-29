@@ -79,3 +79,51 @@ historical and D02 package bytes. This is limited KMM research evidence for
 IAC-05-01/02, not actual OKP parity or normative release. General migration,
 recovery, independent consumer acceptance and package trust remain separate.
 The earlier synthetic registry split-preview witness is not reimplemented.
+
+## D03/D08 detached consumer research qualification
+
+The candidate release authority is still the explicit
+[D02 manifest](manifest.json), SHA-256
+`fcaff9ee43a7e9c690a6c2779687b0d99b9bb5bc97f3652968e19f8fce1acf46`,
+from reviewed immutable KMM develop
+[`ffef4ea47d553c7643053993aa4aac7f9a8c5fdb`](https://github.com/NesmachnyDN/knowledge-metamodel/tree/ffef4ea47d553c7643053993aa4aac7f9a8c5fdb).
+This is a research trust pin, not a signature, release channel or production
+trust decision. The independent Core/Profile beacons, member digests, declared
+roots, dialect 2019-09 and empty runtime import set come from those exact bytes.
+The [retained Core provenance](../../model/p1-explicit-identities/README.md#p111b--retained-package-exact-file-admission)
+records Apache-2.0 authored declarations, LinkML generation and deterministic
+formatting; no third-party generator code or library binary is part of the four
+carrier files. Rights and provenance of any eventual distributed runtime and
+release artifact set still require explicit review.
+
+The opt-in `tests/check_p2_detached.mjs` runs the existing Node admission and
+integrity owners with locked Ajv 8.20.0. Stage only the exact manifest, two
+schemas, profile instance into a temporary flat carrier; separately stage the
+two frozen synthetic fixtures and the existing admission and integrity modules
+under `tools/`, and the check under `tests/`. Run from that detached tree with
+only the locked Node dependency directory, a Node 22 executable and necessary
+system libraries visible in a private no-network namespace:
+
+```sh
+node tests/check_p2_detached.mjs /carrier /fixtures /locked-node
+```
+
+The check uses no producer model directory, LinkML/Python runtime, graph
+database, store or external resolver. These are twelve fixed research
+observations: one exact excerpt with nine completed layers; absent/wrong pin,
+repinned unknown manifest; absent or altered three members; duplicate revision
+at graph cutoff; missing original with no excerpt. No input is changed. The
+existing byte admission performs the policy checks; the test does not implement
+another schema, loader or validator. The explicit test caller supplies trusted
+synthetic history and originals, not a live consumer or user corpus.
+
+**Release readiness remains open.** The current research manifest declares
+only structure in `required_layers`, while the exercised existing consumer
+also requires graph, typed constraints, history and original resolution.
+A new normative package after independent acceptance must explicitly bind the
+required rule/validation versions and mapping version, complete provenance and
+rights, directional compatibility and production trust source; never interpret
+this successful check as that new package. Actual independent OKP-host parity,
+Basic Search isolation under KMM failures, extraction reuse, authorization and
+publication are still pending eligible OKP acceptance. No implicit upgrade,
+package byte change, external dependency, IAC closure or normative release.
