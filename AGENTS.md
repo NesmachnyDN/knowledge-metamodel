@@ -28,3 +28,5 @@
   profiles; preserve KMM normative ownership and exact consumer pins.
 
 Local AGENTS files are warranted only by distinct, nonredundant local invariants.
+
+- Apply [proportionate engineering and evidence reuse](docs/development/SDD.md#proportionate-engineering-and-evidence-reuse) with the shared CAD; no change to KMM normative contracts or mandatory Quality Gates.
