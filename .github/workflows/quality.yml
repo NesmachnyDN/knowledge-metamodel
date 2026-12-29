@@ -26,6 +26,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: "Engineering PR trigger action=${{ github.event.action }} pr=${{ github.event.number }} head=${{ github.event.pull_request.head.sha }} base=${{ github.event.pull_request.base.sha }}"
+        if: github.event_name == 'pull_request'
+        run: ":"
       - name: Verify PR routing and candidate
         if: github.event_name == 'pull_request'
         env:
