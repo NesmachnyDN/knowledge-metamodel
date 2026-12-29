@@ -22,6 +22,11 @@
   Follow [workspace lifecycle](docs/development/SDD.md#workspace-lifecycle);
   preserve unique/private data and do not create uncontrolled worktrees.
 
+- Reuse the existing DEV/TEST/PREPROD/PROD landscapes as applicable to KMM.
+  Follow [SDD four landscapes and consumer validation](docs/development/SDD.md#four-landscapes-and-kmm-consumer-validation)
+  and the shared policy. No duplicate private knowledge stores or persistent
+  profiles; preserve KMM normative ownership and exact consumer pins.
+
 Local AGENTS files are warranted only by distinct, nonredundant local invariants.
 
 - Apply [proportionate engineering and evidence reuse](docs/development/SDD.md#proportionate-engineering-and-evidence-reuse) with the shared CAD; no change to KMM normative contracts or mandatory Quality Gates.
