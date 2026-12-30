@@ -1,6 +1,6 @@
-# Derived knowledge view discovery — #54
+# Derived knowledge view discovery
 
-An architect checking an inventory needs to distinguish “no matching records in the complete inventory” from “the inventory could not establish whether any match.” The measured probe returned zero matches. The locked Core JSON Schema accepted the same empty representation in all nine cases. A separate synthetic reference oracle distinguished completeness and freshness in all nine. **The oracle illustrates proposed consumer behavior. It is not a KMM implementation.**
+An architect checking an inventory needs to distinguish “no matching records in the complete inventory” from “the inventory could not establish whether any match.” The fixture comparison returned zero matches for the original selection. The locked Core JSON Schema accepted the same empty representation in all nine cases. A separate synthetic reference oracle distinguished completeness and freshness in all nine. **The oracle illustrates proposed consumer behavior. It is not a KMM implementation.**
 
 ## Baseline and evidence
 
@@ -13,9 +13,9 @@ An architect checking an inventory needs to distinguish “no matching records i
 
 The synthetic selection compared `type_id` across the fixture’s three entity revisions. The probe recorded `type=urn:kmm:example:p1:type-none` and **0 matches**. The fixture contains `urn:kmm:example:p1:app-r1` and `urn:kmm:example:p1:app-r2` of type `urn:kmm:example:p1:type-app`, and `urn:kmm:example:p1:api-r1` of type `urn:kmm:example:p1:type-interface`. The selection token is absent from the fixture’s type values. The probe establishes neither a declared profile type for that token nor an inventory of current entities.
 
-The reference oracle’s pinned example used model `0.1.0-candidate.1`, source `A → A-r1` and claim `c1 → c1-r1`. The corresponding fixture identities are `urn:kmm:example:p1:source-a` → `urn:kmm:example:p1:source-a-r1` and `urn:kmm:example:p1:c1` → `urn:kmm:example:p1:c1-r1`. The claim links `urn:kmm:example:p1:app-r1` to `urn:kmm:example:p1:api-r1` through `urn:kmm:example:p1:exposes`. Its evidence refers to source revision `urn:kmm:example:p1:source-a-r1` at UTF-8 bytes `[0, 27)`.
+The reference oracle’s pinned example used model `0.1.0-candidate.1`, selection `type=urn:kmm:example:p1:type-none`, source `A → A-r1` and claim `c1 → c1-r1`. The corresponding fixture identities are `urn:kmm:example:p1:source-a` → `urn:kmm:example:p1:source-a-r1` and `urn:kmm:example:p1:c1` → `urn:kmm:example:p1:c1-r1`. The claim links `urn:kmm:example:p1:app-r1` to `urn:kmm:example:p1:api-r1` through `urn:kmm:example:p1:exposes`. Its evidence refers to source revision `urn:kmm:example:p1:source-a-r1` at UTF-8 bytes `[0, 27)`.
 
-The fixture also contains `urn:kmm:example:p1:source-b-r1` with the same digest as `urn:kmm:example:p1:source-a-r1` under a distinct logical source. The probe did not identify the particular unrelated change or the replacement values in the changed cases.
+The fixture also contains `urn:kmm:example:p1:source-b-r1` with the same digest as `urn:kmm:example:p1:source-a-r1` under a distinct logical source. The unrelated change adds `B → B-r2` to the oracle’s current sources while retaining `A → A-r1`. `B-r2` is a synthetic oracle input absent from the fixture.
 
 ### Claim-relative evidence observed
 
@@ -35,21 +35,25 @@ The validator checked structure only. It did not establish selection membership,
 
 ## Synthetic reference oracle
 
-The expected and actual columns report the separate synthetic oracle. The final column reports the locked schema’s actual result for the same empty representation in each case.
+The oracle assumed an empty result in all nine cases. It did not read the match count or evaluate the selection. The separate fixture comparison measured zero matches only for the original selection. The probe did not reevaluate the changed selection `type=app`.
 
-| Case                  | Expected         | Actual           | Core structure |
-| --------------------- | ---------------- | ---------------- | -------------- |
-| `complete_empty`      | `COMPLETE_EMPTY` | `COMPLETE_EMPTY` | Accepted       |
-| `incomplete_empty`    | `PARTIAL`        | `PARTIAL`        | Accepted       |
-| `unknown_scope`       | `UNKNOWN`        | `UNKNOWN`        | Accepted       |
-| `inaccessible_source` | `UNKNOWN`        | `UNKNOWN`        | Accepted       |
-| `changed_source`      | `STALE`          | `STALE`          | Accepted       |
-| `changed_model`       | `STALE`          | `STALE`          | Accepted       |
-| `changed_selection`   | `STALE`          | `STALE`          | Accepted       |
-| `changed_claim`       | `STALE`          | `STALE`          | Accepted       |
-| `unrelated_change`    | `COMPLETE_EMPTY` | `COMPLETE_EMPTY` | Accepted       |
+The oracle returned `UNKNOWN` if either declared scope or observed coverage was `None`, then `PARTIAL` if the two sets differed. For equal sets it compared the current model and selection with the pins and checked the current revision of each pinned source and claim. Any mismatch yielded `STALE`. Otherwise it returned `COMPLETE_EMPTY`. The extra source `B` had no pin to compare.
 
-**9 of 9 oracle outcomes matched.** Complete coverage and current dependencies support a scoped finding of zero matching records. Proven absence beyond that inventory requires separate evidence. `PARTIAL` means known incomplete coverage. `UNKNOWN` means coverage could not be established. Inaccessibility was a synthetic input with no inference about permissions. `STALE` means the previous result cannot answer the current question. An unrelated change preserves the complete empty result.
+Each row uses the pinned example above for all current inputs except the substitutions or addition shown. The expected and actual columns report the separate synthetic oracle. The final column reports the locked schema’s actual result for the same empty representation in each case.
+
+| Case                  | Declared scope | Observed coverage | Current inputs                    | Expected         | Actual           | Core structure |
+| --------------------- | -------------- | ----------------- | --------------------------------- | ---------------- | ---------------- | -------------- |
+| `complete_empty`      | `{A}`          | `{A}`             | All pins                          | `COMPLETE_EMPTY` | `COMPLETE_EMPTY` | Accepted       |
+| `incomplete_empty`    | `{A,B}`        | `{A}`             | All pins                          | `PARTIAL`        | `PARTIAL`        | Accepted       |
+| `unknown_scope`       | `None`         | `{A}`             | All pins                          | `UNKNOWN`        | `UNKNOWN`        | Accepted       |
+| `inaccessible_source` | `{A}`          | `None`            | All pins                          | `UNKNOWN`        | `UNKNOWN`        | Accepted       |
+| `changed_source`      | `{A}`          | `{A}`             | Source `A → A-r2`                 | `STALE`          | `STALE`          | Accepted       |
+| `changed_model`       | `{A}`          | `{A}`             | Model `other-model`               | `STALE`          | `STALE`          | Accepted       |
+| `changed_selection`   | `{A}`          | `{A}`             | Selection `type=app`              | `STALE`          | `STALE`          | Accepted       |
+| `changed_claim`       | `{A}`          | `{A}`             | Claim `c1 → c1-r2`                | `STALE`          | `STALE`          | Accepted       |
+| `unrelated_change`    | `{A}`          | `{A}`             | Sources `A → A-r1` and `B → B-r2` | `COMPLETE_EMPTY` | `COMPLETE_EMPTY` | Accepted       |
+
+**9 of 9 oracle outcomes matched.** Complete coverage and current dependencies support a scoped finding of zero matching records when the evaluated selection returns zero matches. Proven absence beyond that inventory requires separate evidence. `PARTIAL` means known incomplete coverage. `UNKNOWN` means coverage could not be established. Inaccessibility was a synthetic input with no inference about permissions. `STALE` means the previous result cannot answer the current question. An unrelated change preserves the complete empty result.
 
 ## Fit, gaps and ownership
 
