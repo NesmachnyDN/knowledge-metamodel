@@ -14,8 +14,8 @@ No broad ontology construction before the first useful profile. Start from domai
 
 P0 is complete under [ADR-0001](../adr/0001-metamodel-authoring-and-contracts.md).
 P1 candidate artifacts and conformance witnesses are retained; independent
-external consumer acceptance and phase closure remain outstanding. Nonblocking
-KMM expansion is paused while the practical OKP Basic Search pilot is prioritized.
+external consumer acceptance and phase closure remain outstanding. Under the
+[2026-12-30 owner decision](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/7#issuecomment-8215885167), KMM retains one independent engineering slot while OKP is busy or blocked. Prefer ready KMM product and IAC prerequisites; if none is ready, existing approved independent discovery may proceed without normative changes or an implied phase acceptance. Only actual dependencies constrain the affected scope.
 
 ## Deferred artifact locations
 
@@ -34,7 +34,7 @@ paths to anticipate future releases.
 
 ## Deferred agent-skill reference discovery
 
-After eligible P1 closure and the practical OKP Basic Search pilot, evaluate
+For approved independent discovery when its actual prerequisites and scope allow, evaluate
 [Graphify](https://github.com/Graphify-Labs/graphify) and
 [Understand Anything](https://github.com/KnowifyLab/Understand-Anything) during
 P2 as extraction provenance references. Compare explicit and inferred relations
