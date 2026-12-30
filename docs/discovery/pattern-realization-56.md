@@ -25,7 +25,7 @@ Each row gives a logical source ID, immutable revision and section locator follo
 | `design`      | `d1`     | D2      | The parser and preview application should log document identifiers only. Both can produce previews.                                                                  |
 | `decision`    | `e1`     | E1      | Permit the preview application to log one text sample for B7 during diagnosis of a rendering fault.                                                                  |
 | `observation` | `o1`     | O1      | During B7, deployed application Parser-2 exposed the Intake API and read the Submitted Document. Its extraction output contained the submitted paragraph.            |
-| `observation` | `o1`     | O2      | The preview application logged one text sample during B7 diagnosis. Parser-2 logged the submitted paragraph during B7 extraction.                                    |
+| `observation` | `o1`     | O2      | The preview application logged one text sample during B7 diagnosis of a rendering fault. Parser-2 logged the submitted paragraph during B7 extraction.               |
 | `observation` | `o1`     | O3      | A preview was produced by “the processor”. The observation gives no component identifier or supplier.                                                                |
 
 **Fit.** P1 and D1 establish a candidate design for the required capability. O1 supports extraction by Parser-2 for the observed submission only. P2 and D1 justify omitting the optional capability. P3 applies across both applications. E1 covers the preview sample in O2. The parser’s logged paragraph falls outside that exception and demonstrates a scoped nonconformance. O3 leaves the preview producer unresolved.
