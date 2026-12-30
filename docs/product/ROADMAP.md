@@ -34,7 +34,7 @@ paths to anticipate future releases.
 
 ## Deferred agent-skill reference discovery
 
-For approved independent discovery when its actual prerequisites and scope allow, evaluate
+After eligible P1 closure, evaluate
 [Graphify](https://github.com/Graphify-Labs/graphify) and
 [Understand Anything](https://github.com/KnowifyLab/Understand-Anything) during
 P2 as extraction provenance references. Compare explicit and inferred relations
