@@ -17,6 +17,8 @@ P1 candidate artifacts and conformance witnesses are retained; independent
 external consumer acceptance and phase closure remain outstanding. Under the
 [2026-12-30 owner decision](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/7#issuecomment-8215885167), KMM retains one independent engineering slot while OKP is busy or blocked. Prefer ready KMM product and IAC prerequisites; if none is ready, existing approved independent discovery may proceed without normative changes or an implied phase acceptance. Only actual dependencies constrain the affected scope.
 
+For every covered current and future research issue, record the prospective product disposition under [ENG-RESEARCH-VALUE-01 (#63)](https://github.com/NesmachnyDN/knowledge-metamodel/issues/63). Independently assess professional knowledge contribution for substantive discovery, including valuable retrospective results, under the [owner knowledge-contribution decision](https://github.com/NesmachnyDN/knowledge-metamodel/issues/63#issuecomment-8216783035). Use existing bounded issues and consumer acceptance for actual product improvements; no implied normative change, phase completion or forced adoption. A separate verified intake process owns knowledge delivery; it must not block an independent eligible engineering task unless a real prerequisite exists.
+
 ## Deferred artifact locations
 
 - Synthetic valid/invalid examples currently live with conformance fixtures in
