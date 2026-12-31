@@ -1,0 +1,40 @@
+id: urn:kmm:domain:application:0.1.0-candidate.1
+name: application
+version: 0.1.0-candidate.1
+imports: [../../model/p1-typed-core/typed, business, technology]
+classes:
+  Application:
+    class_uri: "urn:uuid:3d4c74ef-58f4-4b55-847f-e3608a8223fd"
+    description: A software responsibility represented by a logical or deployable application.
+  Interface:
+    class_uri: "urn:uuid:a04c0b9e-707f-49c5-9390-bea22a8911fb"
+    description: An explicit interaction boundary, whether or not currently exposed by an application.
+  DataObject:
+    class_uri: "urn:uuid:a2bf1ea1-345a-4488-9851-2d78f46d867d"
+    description: A logical data subject.
+slots:
+  exposes:
+    slot_uri: "urn:uuid:30e0ffb6-5a31-45a4-8e51-6fb48e97c922"
+    domain: Application
+    range: Interface
+    description: The application makes the boundary available.
+  accepts:
+    slot_uri: "urn:uuid:00781d3f-3afd-4967-84df-632b321ab8e8"
+    domain: Interface
+    range: DataObject
+    description: The boundary permits the data subject as input.
+  implementedBy:
+    slot_uri: "urn:uuid:ff5ff1a0-bded-4f90-8cd8-ee16f46aabbc"
+    domain: Validation
+    range: Application
+    description: The design assigns implementation of the check to the application.
+  targets:
+    slot_uri: "urn:uuid:c24ac885-41aa-4569-98fa-137703aa2c36"
+    domain: Application
+    range: DeploymentTarget
+    description: The design selects the environment for deployment.
+  impacts:
+    slot_uri: "urn:uuid:b6289cf9-eb7d-4e76-9733-7b0712d407f8"
+    domain: Security
+    range: Process
+    description: The protection requirement affects the procedure design.
