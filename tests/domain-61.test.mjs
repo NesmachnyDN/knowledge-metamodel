@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { test } from "node:test";
 
+import { graphFindings } from "../tools/p1-core-integrity.mjs";
 import { configureSyntheticAdmission } from "../tools/p1-typed-core-admission.mjs";
 
 const read = (path, pin) => {
@@ -84,6 +85,147 @@ const prior = {
   },
 };
 
+// Independent checkout design. The archive is a separate source of the same bytes.
+const checkoutId = (name) => id("checkout-" + name);
+const plan = "Checkout requires validation. Loan Service will implement validation.";
+const documents = [
+  ["plan", "plan-r1", plan],
+  ["archive", "archive-r1", plan],
+  [
+    "plan",
+    "plan-r2",
+    "Loan Service will expose Loan API. Loan API will accept loan data. Loan Service targets West.",
+  ],
+  ["policy", "policy-r1", "Encryption affects checkout. Checkout requires validation."],
+];
+const checkoutOriginals = new Map(
+  documents.map(([, revision, text]) => [checkoutId(revision), Buffer.from(text)]),
+);
+const passages = {
+  requirement: ["archive-r1", "Checkout requires validation."],
+  implementation: ["plan-r1", "Loan Service will implement validation."],
+  interface: ["plan-r2", "Loan Service will expose Loan API. Loan API will accept loan data."],
+  target: ["plan-r2", "Loan Service targets West."],
+  security: ["policy-r1", "Encryption affects checkout."],
+  rule: ["policy-r1", "Checkout requires validation."],
+};
+const support = {
+  requires: ["requirement", "rule"],
+  implementedBy: ["implementation"],
+  exposes: ["interface"],
+  accepts: ["interface"],
+  targets: ["target"],
+  impacts: ["security"],
+};
+const labels = {
+  process: "Checkout",
+  validation: "Validation",
+  application: "Loan Service",
+  api: "Loan API",
+  data: "Loan data",
+  deployment: "West",
+  security: "Encryption",
+};
+const checkout = {
+  ...prior,
+  bundle: {
+    core_version: prior.bundle.core_version,
+    source_revisions: documents.map(([source, revision, text]) => ({
+      source_id: checkoutId(source),
+      revision_id: checkoutId(revision),
+      sha256: createHash("sha256").update(text).digest("hex"),
+    })),
+    evidence_fragments: Object.entries(passages).map(([name, [revision, text]]) => {
+      const bytes = Buffer.from(text);
+      const start = checkoutOriginals.get(checkoutId(revision)).indexOf(bytes);
+      assert.ok(start >= 0);
+      return {
+        fragment_id: checkoutId(name),
+        source_revision_id: checkoutId(revision),
+        locator: { kind: "utf8-byte-range", start, end: start + bytes.length },
+      };
+    }),
+    entity_revisions: Object.entries(types).map(([name, type_id]) => ({
+      entity_id: checkoutId(name),
+      revision_id: checkoutId(name + "-r1"),
+      type_id,
+      label: labels[name],
+    })),
+    claim_revisions: Object.entries(triples).map(([name, [subject, relation_type_id, object]]) => ({
+      claim_id: checkoutId(name),
+      revision_id: checkoutId(name + "-r1"),
+      relation_type_id,
+      subject_revision_id: checkoutId(subject + "-r1"),
+      object_revision_id: checkoutId(object + "-r1"),
+      evidence: support[name].map((fragment) => ({
+        fragment_id: checkoutId(fragment),
+        stance: "supports",
+      })),
+    })),
+  },
+};
+
+// Frozen expectations in Business, Application, Technology order.
+const expectedCheckout = [
+  {
+    claims: ["impacts-r1", "implementedBy-r1", "requires-r1"],
+    entities: ["application-r1", "process-r1", "security-r1", "validation-r1"],
+    evidence: ["implementation", "requirement", "rule", "security"],
+    sources: ["archive-r1", "plan-r1", "policy-r1"],
+  },
+  {
+    claims: ["accepts-r1", "exposes-r1", "implementedBy-r1", "targets-r1"],
+    entities: ["api-r1", "application-r1", "data-r1", "deployment-r1", "validation-r1"],
+    evidence: ["implementation", "interface", "target"],
+    sources: ["plan-r1", "plan-r2"],
+  },
+  {
+    claims: ["impacts-r1", "implementedBy-r1", "targets-r1"],
+    entities: ["application-r1", "deployment-r1", "process-r1", "security-r1", "validation-r1"],
+    evidence: ["implementation", "security", "target"],
+    sources: ["plan-r1", "plan-r2", "policy-r1"],
+  },
+];
+
+test("checkout views include only referenced fragments and exact source revisions", () => {
+  const bundle = checkout.bundle;
+  const [first, archive] = bundle.source_revisions;
+  assert.equal(first.sha256, archive.sha256);
+  assert.notEqual(first.source_id, archive.source_id);
+  const selected = views(bundle);
+  const reversed = { ...bundle };
+  for (const group of [
+    "claim_revisions",
+    "entity_revisions",
+    "evidence_fragments",
+    "source_revisions",
+  ])
+    reversed[group] = bundle[group].toReversed();
+  assert.deepEqual(views(reversed), selected);
+  for (const [index, view] of selected.entries()) {
+    const expected = expectedCheckout[index];
+    const fields = [
+      ["evidence", "evidence_fragments", "fragment_id"],
+      ["sources", "source_revisions", "revision_id"],
+      ["claims", "claim_revisions", "revision_id"],
+      ["entities", "entity_revisions", "revision_id"],
+    ];
+    for (const [key, group, field] of fields) {
+      const ids = expected[key].map(checkoutId);
+      assert.deepEqual(
+        view[key].map((row) => row[field]),
+        ids,
+        key,
+      );
+      for (const row of view[key])
+        assert.equal(
+          row,
+          bundle[group].find((record) => record[field] === row[field]),
+        );
+    }
+  }
+});
+
 function select(requested, forward, reverse) {
   if (requested !== release) throw Error("UNSUPPORTED_RELEASE");
   if (forward !== compatibility || reverse !== compatibility)
@@ -91,7 +233,9 @@ function select(requested, forward, reverse) {
   return { profileBytes, profilePin, prior, originals };
 }
 
+// Project structurally valid synthetic bundles only. Admission also checks types and history.
 function views(bundle) {
+  if (graphFindings(bundle).length) throw Error("CORE_GRAPH_REJECT");
   const identities = new Map();
   for (const [kind, field] of [
     ["entity_revisions", "entity_id"],
@@ -110,22 +254,35 @@ function views(bundle) {
     if (locations.has(key)) throw Error("EVIDENCE_ALIAS");
     locations.add(key);
   }
+  const compareIds = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const byRevision = (a, b) => compareIds(a.revision_id, b.revision_id);
+  const fragments = bundle.evidence_fragments.toSorted((a, b) =>
+    compareIds(a.fragment_id, b.fragment_id),
+  );
+  const sources = bundle.source_revisions.toSorted(byRevision);
+  const entities = bundle.entity_revisions.toSorted(byRevision);
+  const revisions = bundle.claim_revisions.toSorted(byRevision);
   return [
     ["requires", "implementedBy", "impacts"],
     ["implementedBy", "exposes", "accepts", "targets"],
     ["implementedBy", "targets", "impacts"],
   ].map((names) => {
-    const claims = bundle.claim_revisions.filter((row) =>
+    const claims = revisions.filter((row) =>
       names.some((name) => triples[name][1] === row.relation_type_id),
     );
     const endpoints = new Set(
       claims.flatMap((row) => [row.subject_revision_id, row.object_revision_id]),
     );
+    const references = new Set(
+      claims.flatMap((row) => row.evidence.map((edge) => edge.fragment_id)),
+    );
+    const evidence = fragments.filter((row) => references.has(row.fragment_id));
+    const sourceIds = new Set(evidence.map((row) => row.source_revision_id));
     return {
       claims,
-      entities: bundle.entity_revisions.filter((row) => endpoints.has(row.revision_id)),
-      sources: bundle.source_revisions,
-      evidence: bundle.evidence_fragments,
+      entities: entities.filter((row) => endpoints.has(row.revision_id)),
+      sources: sources.filter((row) => sourceIds.has(row.revision_id)),
+      evidence,
     };
   });
 }
@@ -168,8 +325,10 @@ test("views share exact revisions and evidence, with no placement inferred", () 
   const bundle = prior.bundle;
   const selected = views(bundle);
   for (const view of selected) {
-    assert.equal(view.sources, source_revisions);
-    assert.equal(view.evidence, evidence_fragments);
+    assert.equal(view.sources.length, 1);
+    assert.equal(view.sources[0], source_revisions[0]);
+    assert.equal(view.evidence.length, 1);
+    assert.equal(view.evidence[0], evidence_fragments[0]);
     assert.equal(
       view.claims.find((row) => row.revision_id === rev("implementedBy")),
       bundle.claim_revisions[1],
@@ -179,18 +338,28 @@ test("views share exact revisions and evidence, with no placement inferred", () 
       bundle.entity_revisions[2],
     );
   }
-  assert.equal(selected[1].claims.at(-1), selected[2].claims[1]);
+  assert.equal(selected[1].claims.at(-1), selected[2].claims.at(-1));
   assert.deepEqual(
     selected.map((view) => view.claims.map((row) => row.revision_id)),
     [
-      ["requires", "implementedBy", "impacts"].map(rev),
-      ["implementedBy", "exposes", "accepts", "targets"].map(rev),
-      ["implementedBy", "targets", "impacts"].map(rev),
+      ["impacts", "implementedBy", "requires"].map(rev),
+      ["accepts", "exposes", "implementedBy", "targets"].map(rev),
+      ["impacts", "implementedBy", "targets"].map(rev),
     ],
   );
-  assert.deepEqual(
-    views({ ...bundle, claim_revisions: [] }).map((view) => view.claims),
-    [[], [], []],
+  for (const view of views({ ...bundle, claim_revisions: [] }))
+    assert.deepEqual(view, { claims: [], entities: [], evidence: [], sources: [] });
+});
+
+test("checkout refuses dangling fragment and source references before projection", () => {
+  const bundle = checkout.bundle;
+  assert.throws(
+    () => views({ ...bundle, evidence_fragments: bundle.evidence_fragments.slice(1) }),
+    /CORE_GRAPH_REJECT/,
+  );
+  assert.throws(
+    () => views({ ...bundle, source_revisions: bundle.source_revisions.slice(1) }),
+    /CORE_GRAPH_REJECT/,
   );
 });
 
@@ -202,6 +371,27 @@ if (process.argv[2]) {
     assert.equal(version, process.argv[3] === "--local" ? "8.12.0" : "8.20.0");
     const trusted = select(release, compatibility, compatibility);
     const admit = configureSyntheticAdmission(Ajv, trusted);
+    const admitCheckout = configureSyntheticAdmission(Ajv, {
+      ...trusted,
+      prior: checkout,
+      originals: checkoutOriginals,
+    });
+    for (const [name, [, excerpt]] of Object.entries(passages)) {
+      const result = admitCheckout(checkout, checkoutId(name));
+      assert.equal(result.status, "ACCEPT_EXCERPT");
+      assert.equal(result.excerpt, excerpt);
+    }
+    const withoutFirst = new Map(checkoutOriginals);
+    withoutFirst.delete(checkoutId("plan-r1"));
+    const unavailable = configureSyntheticAdmission(Ajv, {
+      ...trusted,
+      prior: checkout,
+      originals: withoutFirst,
+    });
+    assert.equal(
+      unavailable(checkout, checkoutId("implementation")).status,
+      "HISTORY_VALID_NO_EXCERPT",
+    );
     const old = configureSyntheticAdmission(Ajv, {
       ...trusted,
       profileBytes: read("./fixtures/composition-61/composite.json", prototypePin),
@@ -214,7 +404,7 @@ if (process.argv[2]) {
       return { result, selected: views(candidate.bundle) };
     };
     const { result, selected } = review(prior);
-    assert.equal(selected[0].claims[1], selected[2].claims[0]);
+    assert.equal(selected[0].claims[1], selected[2].claims[1]);
     assert.equal(result.status, "ACCEPT_EXCERPT");
     assert.equal(result.excerpt, original.toString().trimEnd());
     assert.equal(result.profileId, release);
