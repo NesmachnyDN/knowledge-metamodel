@@ -1,0 +1,15 @@
+id: urn:kmm:research:purchase:application:1.1.0
+name: application
+version: 1.1.0
+imports: [../../model/p1-typed-core/typed, business, technology]
+classes:
+  Application: { class_uri: "urn:kmm:research:purchase:application" }
+  Api: { class_uri: "urn:kmm:research:purchase:api" }
+  Data: { class_uri: "urn:kmm:research:purchase:data" }
+slots:
+  implementedBy:
+    { slot_uri: "urn:kmm:research:purchase:implementedBy", domain: Validation, range: Application }
+  exposes: { slot_uri: "urn:kmm:research:purchase:exposes", domain: Application, range: Api }
+  accepts: { slot_uri: "urn:kmm:research:purchase:accepts", domain: Api, range: Data }
+  targets: { slot_uri: "urn:kmm:research:purchase:targets", domain: Application, range: Deployment }
+  impacts: { slot_uri: "urn:kmm:research:purchase:impacts", domain: Security, range: Process }

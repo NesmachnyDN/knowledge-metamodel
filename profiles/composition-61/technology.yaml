@@ -1,0 +1,7 @@
+id: urn:kmm:research:purchase:technology:2.0.0
+name: technology
+version: 2.0.0
+imports: [../../model/p1-typed-core/typed]
+classes:
+  Deployment: { class_uri: "urn:kmm:research:purchase:deployment" }
+  Security: { class_uri: "urn:kmm:research:purchase:security", title: Requirement }

@@ -1,0 +1,59 @@
+{
+  "profile_id": "urn:kmm:research:purchase:composite:1",
+  "properties": [],
+  "relations": [
+    {
+      "domain_type_id": "urn:kmm:research:purchase:api",
+      "range_type_id": "urn:kmm:research:purchase:data",
+      "relation_type_id": "urn:kmm:research:purchase:accepts"
+    },
+    {
+      "domain_type_id": "urn:kmm:research:purchase:application",
+      "range_type_id": "urn:kmm:research:purchase:api",
+      "relation_type_id": "urn:kmm:research:purchase:exposes"
+    },
+    {
+      "domain_type_id": "urn:kmm:research:purchase:security",
+      "range_type_id": "urn:kmm:research:purchase:process",
+      "relation_type_id": "urn:kmm:research:purchase:impacts"
+    },
+    {
+      "domain_type_id": "urn:kmm:research:purchase:validation",
+      "range_type_id": "urn:kmm:research:purchase:application",
+      "relation_type_id": "urn:kmm:research:purchase:implementedBy"
+    },
+    {
+      "domain_type_id": "urn:kmm:research:purchase:process",
+      "range_type_id": "urn:kmm:research:purchase:validation",
+      "relation_type_id": "urn:kmm:research:purchase:requires"
+    },
+    {
+      "domain_type_id": "urn:kmm:research:purchase:application",
+      "range_type_id": "urn:kmm:research:purchase:deployment",
+      "relation_type_id": "urn:kmm:research:purchase:targets"
+    }
+  ],
+  "types": [
+    {
+      "type_id": "urn:kmm:research:purchase:api"
+    },
+    {
+      "type_id": "urn:kmm:research:purchase:application"
+    },
+    {
+      "type_id": "urn:kmm:research:purchase:data"
+    },
+    {
+      "type_id": "urn:kmm:research:purchase:deployment"
+    },
+    {
+      "type_id": "urn:kmm:research:purchase:process"
+    },
+    {
+      "type_id": "urn:kmm:research:purchase:security"
+    },
+    {
+      "type_id": "urn:kmm:research:purchase:validation"
+    }
+  ]
+}

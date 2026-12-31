@@ -1,0 +1,1 @@
+The digital purchase request process requires validation. Purchase Service will implement validation and expose the Request API. The API will accept purchase data. The service targets the East cluster. The encryption requirement impacts the purchase process.
