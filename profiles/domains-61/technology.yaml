@@ -1,0 +1,11 @@
+id: urn:kmm:domain:technology:0.1.0-candidate.1
+name: technology
+version: 0.1.0-candidate.1
+imports: [../../model/p1-typed-core/typed]
+classes:
+  DeploymentTarget:
+    class_uri: "urn:uuid:10f12b79-7c58-42aa-a9ec-84f937b8816a"
+    description: An environment designated for potential deployment.
+  Security:
+    class_uri: "urn:uuid:4bce7f30-d8cc-4f22-bc42-01d642d301a9"
+    description: A requirement to protect information.

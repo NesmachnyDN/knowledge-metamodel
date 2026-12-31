@@ -1,0 +1,17 @@
+id: urn:kmm:domain:business:0.1.0-candidate.1
+name: business
+version: 0.1.0-candidate.1
+imports: [../../model/p1-typed-core/typed]
+classes:
+  Process:
+    class_uri: "urn:uuid:03ef8d30-291e-425d-ad51-5433fff64278"
+    description: A defined business procedure.
+  Validation:
+    class_uri: "urn:uuid:1354d919-8834-41e7-80d1-49b6a004719a"
+    description: A requirement to check business input against acceptance criteria.
+slots:
+  requires:
+    slot_uri: "urn:uuid:9707a8e0-ca3d-4234-aed1-484a4d4141c9"
+    domain: Process
+    range: Validation
+    description: The procedure mandates the check.

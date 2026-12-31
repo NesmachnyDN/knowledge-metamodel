@@ -1,0 +1,45 @@
+{
+  "profile_id": "urn:kmm:domain:architecture:0.1.0-candidate.1",
+  "properties": [],
+  "relations": [
+    {
+      "domain_type_id": "urn:uuid:a04c0b9e-707f-49c5-9390-bea22a8911fb",
+      "range_type_id": "urn:uuid:a2bf1ea1-345a-4488-9851-2d78f46d867d",
+      "relation_type_id": "urn:uuid:00781d3f-3afd-4967-84df-632b321ab8e8"
+    },
+    {
+      "domain_type_id": "urn:uuid:3d4c74ef-58f4-4b55-847f-e3608a8223fd",
+      "range_type_id": "urn:uuid:a04c0b9e-707f-49c5-9390-bea22a8911fb",
+      "relation_type_id": "urn:uuid:30e0ffb6-5a31-45a4-8e51-6fb48e97c922"
+    },
+    {
+      "domain_type_id": "urn:uuid:03ef8d30-291e-425d-ad51-5433fff64278",
+      "range_type_id": "urn:uuid:1354d919-8834-41e7-80d1-49b6a004719a",
+      "relation_type_id": "urn:uuid:9707a8e0-ca3d-4234-aed1-484a4d4141c9"
+    },
+    {
+      "domain_type_id": "urn:uuid:4bce7f30-d8cc-4f22-bc42-01d642d301a9",
+      "range_type_id": "urn:uuid:03ef8d30-291e-425d-ad51-5433fff64278",
+      "relation_type_id": "urn:uuid:b6289cf9-eb7d-4e76-9733-7b0712d407f8"
+    },
+    {
+      "domain_type_id": "urn:uuid:3d4c74ef-58f4-4b55-847f-e3608a8223fd",
+      "range_type_id": "urn:uuid:10f12b79-7c58-42aa-a9ec-84f937b8816a",
+      "relation_type_id": "urn:uuid:c24ac885-41aa-4569-98fa-137703aa2c36"
+    },
+    {
+      "domain_type_id": "urn:uuid:1354d919-8834-41e7-80d1-49b6a004719a",
+      "range_type_id": "urn:uuid:3d4c74ef-58f4-4b55-847f-e3608a8223fd",
+      "relation_type_id": "urn:uuid:ff5ff1a0-bded-4f90-8cd8-ee16f46aabbc"
+    }
+  ],
+  "types": [
+    { "type_id": "urn:uuid:03ef8d30-291e-425d-ad51-5433fff64278" },
+    { "type_id": "urn:uuid:10f12b79-7c58-42aa-a9ec-84f937b8816a" },
+    { "type_id": "urn:uuid:1354d919-8834-41e7-80d1-49b6a004719a" },
+    { "type_id": "urn:uuid:3d4c74ef-58f4-4b55-847f-e3608a8223fd" },
+    { "type_id": "urn:uuid:4bce7f30-d8cc-4f22-bc42-01d642d301a9" },
+    { "type_id": "urn:uuid:a04c0b9e-707f-49c5-9390-bea22a8911fb" },
+    { "type_id": "urn:uuid:a2bf1ea1-345a-4488-9851-2d78f46d867d" }
+  ]
+}

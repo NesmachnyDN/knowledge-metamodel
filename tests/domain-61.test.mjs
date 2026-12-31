@@ -1,0 +1,278 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { test } from "node:test";
+
+import { configureSyntheticAdmission } from "../tools/p1-typed-core-admission.mjs";
+
+const read = (path, pin) => {
+  const bytes = readFileSync(new URL(path, import.meta.url));
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), pin);
+  return bytes;
+};
+const profilePin = "3744a53e1436e8b9c779b2f02717bcb080250e90233cbfabbf5fe2541d8fd97e";
+const profileBytes = read("../profiles/domains-61/profile.json", profilePin);
+const architecture = JSON.parse(
+  read(
+    "../profiles/architecture/profile-base.json",
+    "4f1a1aa57de9b32373e88731015306c4a18ee7f94cd30db8b4fbad8bd0f871ba",
+  ),
+);
+const fixture = JSON.parse(
+  read(
+    "./fixtures/composition-61/candidate.json",
+    "bf3b685a9b38aeec0d517f4562147fbef8bb7325bcd2f2abc1ef8703a6cd8e00",
+  ),
+);
+const original = read(
+  "./fixtures/composition-61/design.txt",
+  "bb475d8919b5cbaec70a6c84e5276c7471203e82f22d5f4aff060acc8cb57b2f",
+);
+const prototypePin = "f23d5b3731a0b769872e92df22166a60b7398509b55fbfb6dcdc0c653535ba73";
+const release = "urn:kmm:domain:architecture:0.1.0-candidate.1";
+const compatibility = "unknown-not-claimed";
+const [application, api, data] = architecture.types.map((row) => row.type_id);
+const [exposes, reads] = architecture.relations;
+const types = {
+  process: "urn:uuid:03ef8d30-291e-425d-ad51-5433fff64278",
+  validation: "urn:uuid:1354d919-8834-41e7-80d1-49b6a004719a",
+  application,
+  api,
+  data,
+  deployment: "urn:uuid:10f12b79-7c58-42aa-a9ec-84f937b8816a",
+  security: "urn:uuid:4bce7f30-d8cc-4f22-bc42-01d642d301a9",
+};
+const triples = {
+  requires: ["process", "urn:uuid:9707a8e0-ca3d-4234-aed1-484a4d4141c9", "validation"],
+  implementedBy: ["validation", "urn:uuid:ff5ff1a0-bded-4f90-8cd8-ee16f46aabbc", "application"],
+  exposes: ["application", exposes.relation_type_id, "api"],
+  accepts: ["api", "urn:uuid:00781d3f-3afd-4967-84df-632b321ab8e8", "data"],
+  targets: ["application", "urn:uuid:c24ac885-41aa-4569-98fa-137703aa2c36", "deployment"],
+  impacts: ["security", "urn:uuid:b6289cf9-eb7d-4e76-9733-7b0712d407f8", "process"],
+};
+const id = (name) => "urn:kmm:example:domain-61:" + name;
+const rev = (name) => id(name) + "-r1";
+const { source_revisions, evidence_fragments } = fixture.bundle;
+const fragment_id = evidence_fragments[0].fragment_id;
+const originals = new Map([[source_revisions[0].revision_id, original]]);
+
+// Fresh synthetic assertions, with the original paragraph and locator shared by reference.
+const prior = {
+  candidate_id: fixture.candidate_id,
+  candidate_version: fixture.candidate_version,
+  property_values: [],
+  bundle: {
+    core_version: fixture.bundle.core_version,
+    source_revisions,
+    evidence_fragments,
+    entity_revisions: Object.entries(types).map(([name, type_id], index) => ({
+      entity_id: id(name),
+      revision_id: rev(name),
+      type_id,
+      label: fixture.bundle.entity_revisions[index].label,
+    })),
+    claim_revisions: Object.entries(triples).map(([name, [subject, relation_type_id, object]]) => ({
+      claim_id: id(name),
+      revision_id: rev(name),
+      relation_type_id,
+      subject_revision_id: rev(subject),
+      object_revision_id: rev(object),
+      evidence: [{ fragment_id, stance: "supports" }],
+    })),
+  },
+};
+
+function select(requested, forward, reverse) {
+  if (requested !== release) throw Error("UNSUPPORTED_RELEASE");
+  if (forward !== compatibility || reverse !== compatibility)
+    throw Error("UNSUPPORTED_COMPATIBILITY");
+  return { profileBytes, profilePin, prior, originals };
+}
+
+function views(bundle) {
+  const identities = new Map();
+  for (const [kind, field] of [
+    ["entity_revisions", "entity_id"],
+    ["claim_revisions", "claim_id"],
+    ["source_revisions", "source_id"],
+  ]) {
+    for (const row of bundle[kind]) {
+      if (identities.has(row[field]) && identities.get(row[field]) !== kind)
+        throw Error("IDENTITY_CONFLICT");
+      identities.set(row[field], kind);
+    }
+  }
+  const locations = new Set();
+  for (const { source_revision_id, locator } of bundle.evidence_fragments) {
+    const key = JSON.stringify([source_revision_id, locator.kind, locator.start, locator.end]);
+    if (locations.has(key)) throw Error("EVIDENCE_ALIAS");
+    locations.add(key);
+  }
+  return [
+    ["requires", "implementedBy", "impacts"],
+    ["implementedBy", "exposes", "accepts", "targets"],
+    ["implementedBy", "targets", "impacts"],
+  ].map((names) => {
+    const claims = bundle.claim_revisions.filter((row) =>
+      names.some((name) => triples[name][1] === row.relation_type_id),
+    );
+    const endpoints = new Set(
+      claims.flatMap((row) => [row.subject_revision_id, row.object_revision_id]),
+    );
+    return {
+      claims,
+      entities: bundle.entity_revisions.filter((row) => endpoints.has(row.revision_id)),
+      sources: bundle.source_revisions,
+      evidence: bundle.evidence_fragments,
+    };
+  });
+}
+
+test("closed domain declarations retain exactly the Architecture intersection", () => {
+  const profile = JSON.parse(profileBytes);
+  assert.equal(profile.profile_id, release);
+  assert.deepEqual(profile.properties, []);
+  assert.deepEqual(
+    profile.types.map((row) => row.type_id),
+    Object.values(types).sort(),
+  );
+  const expected = Object.values(triples).map(([from, relation_type_id, to]) => ({
+    relation_type_id,
+    domain_type_id: types[from],
+    range_type_id: types[to],
+  }));
+  assert.deepEqual(
+    profile.relations,
+    expected.sort((a, b) => a.relation_type_id.localeCompare(b.relation_type_id)),
+  );
+  assert.deepEqual(
+    profile.relations.filter((row) => row.relation_type_id === exposes.relation_type_id),
+    [exposes],
+  );
+  assert.ok(!profile.relations.some((row) => row.relation_type_id === reads.relation_type_id));
+  assert.throws(
+    () => select(architecture.profile_id, compatibility, compatibility),
+    /UNSUPPORTED_RELEASE/,
+  );
+  assert.throws(() => select(release, "compatible", compatibility), /UNSUPPORTED_COMPATIBILITY/);
+  assert.throws(() => select(release, compatibility, "compatible"), /UNSUPPORTED_COMPATIBILITY/);
+});
+
+test("views share exact revisions and evidence, with no placement inferred", () => {
+  assert.equal(
+    createHash("sha256").update(JSON.stringify(prior)).digest("hex"),
+    "7f91c17c462ad2d01653f394077c8e7715ed606b46cd0e6e469bc8b5aded454d",
+  );
+  const bundle = prior.bundle;
+  const selected = views(bundle);
+  for (const view of selected) {
+    assert.equal(view.sources, source_revisions);
+    assert.equal(view.evidence, evidence_fragments);
+    assert.equal(
+      view.claims.find((row) => row.revision_id === rev("implementedBy")),
+      bundle.claim_revisions[1],
+    );
+    assert.equal(
+      view.entities.find((row) => row.revision_id === rev("application")),
+      bundle.entity_revisions[2],
+    );
+  }
+  assert.equal(selected[1].claims.at(-1), selected[2].claims[1]);
+  assert.deepEqual(
+    selected.map((view) => view.claims.map((row) => row.revision_id)),
+    [
+      ["requires", "implementedBy", "impacts"].map(rev),
+      ["implementedBy", "exposes", "accepts", "targets"].map(rev),
+      ["implementedBy", "targets", "impacts"].map(rev),
+    ],
+  );
+  assert.deepEqual(
+    views({ ...bundle, claim_revisions: [] }).map((view) => view.claims),
+    [[], [], []],
+  );
+});
+
+if (process.argv[2]) {
+  test("Draft 2019-09 admission, identity and design boundaries", () => {
+    const deps = createRequire(resolve(process.argv[2], "package.json"));
+    const Ajv = deps("ajv/dist/2019").default;
+    const version = deps("ajv/package.json").version;
+    assert.equal(version, process.argv[3] === "--local" ? "8.12.0" : "8.20.0");
+    const trusted = select(release, compatibility, compatibility);
+    const admit = configureSyntheticAdmission(Ajv, trusted);
+    const old = configureSyntheticAdmission(Ajv, {
+      ...trusted,
+      profileBytes: read("./fixtures/composition-61/composite.json", prototypePin),
+      profilePin: prototypePin,
+    });
+    assert.equal(old(prior, fragment_id).status, "TYPE_UNDECLARED");
+    const review = (candidate) => {
+      const result = admit(candidate, fragment_id);
+      if (result.status !== "ACCEPT_EXCERPT") throw Error(result.status);
+      return { result, selected: views(candidate.bundle) };
+    };
+    const { result, selected } = review(prior);
+    assert.equal(selected[0].claims[1], selected[2].claims[0]);
+    assert.equal(result.status, "ACCEPT_EXCERPT");
+    assert.equal(result.excerpt, original.toString().trimEnd());
+    assert.equal(result.profileId, release);
+    const check = (status, mutate) => {
+      const candidate = structuredClone(prior);
+      mutate(candidate.bundle);
+      assert.equal(admit(candidate, fragment_id).status, status);
+    };
+    check("RELATION_UNDECLARED", (b) => {
+      b.claim_revisions[3].relation_type_id = reads.relation_type_id;
+    });
+    check("RELATION_UNDECLARED", (b) => {
+      b.claim_revisions[4].relation_type_id = "urn:kmm:example:observedAt";
+    });
+    check("RELATION_RANGE", (b) => {
+      b.claim_revisions[4].object_revision_id = rev("security");
+    });
+    check("RELATION_DOMAIN", (b) => {
+      b.claim_revisions[3].subject_revision_id = rev("application");
+    });
+    check("TYPE_UNDECLARED", (b) => {
+      b.entity_revisions[2].type_id = fixture.bundle.entity_revisions[2].type_id;
+    });
+    check("CORE_GRAPH_REJECT", (b) => {
+      b.claim_revisions[0].revision_id = rev("application");
+    });
+    check("CORE_GRAPH_REJECT", (b) => {
+      b.entity_revisions.push(b.entity_revisions[2]);
+    });
+    check("CORE_GRAPH_REJECT", (b) => {
+      b.evidence_fragments.push(b.evidence_fragments[0]);
+    });
+    check("TYPED_STRUCTURE_REJECT", (b) => {
+      delete b.claim_revisions[4].object_revision_id;
+    });
+    check("CORE_HISTORY_REJECT", (b) => {
+      b.entity_revisions[2].label = "Rebound";
+    });
+    check("CORE_HISTORY_REJECT", (b) => {
+      b.claim_revisions[1].evidence[0].stance = "contradicts";
+    });
+    check("EMBEDDED_CORE_VERSION_UNSUPPORTED", (b) => {
+      b.core_version = "latest";
+    });
+    const collision = structuredClone(prior);
+    collision.bundle.claim_revisions[0].claim_id = id("application");
+    collision.bundle.claim_revisions[0].revision_id = rev("conflicting-claim");
+    assert.throws(() => review(collision), /IDENTITY_CONFLICT/);
+    const alias = structuredClone(prior);
+    alias.bundle.evidence_fragments.push({ ...evidence_fragments[0], fragment_id: id("alias") });
+    assert.equal(admit(alias, fragment_id).status, "ACCEPT_EXCERPT");
+    assert.throws(() => review(alias), /EVIDENCE_ALIAS/);
+    const drift = configureSyntheticAdmission(Ajv, {
+      ...trusted,
+      profileBytes: Buffer.from(
+        JSON.stringify({ ...JSON.parse(profileBytes), profile_id: "latest" }),
+      ),
+    });
+    assert.equal(drift(prior, fragment_id).status, "PROFILE_DIGEST_MISMATCH");
+  });
+}
