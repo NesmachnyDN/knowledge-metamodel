@@ -15,6 +15,8 @@ conformance evidence. OKP is a reference consumer, not a normative dependency.
 
 ## Repository ownership
 
+[Executable profile composition research (#61)](discovery/composition-61.md)
+
 - [model/](../model/README.md): authored structural models, derived schemas
   and exact-pinned candidate resources. Preserve established package paths.
 - [profiles/](../profiles/README.md): independently versioned domain profile
