@@ -24,8 +24,8 @@ separate claim selections for this example.
 
 All modules import the frozen Typed Core. Application also imports Business
 and Technology to name both ends of cross-domain relations. A view follows
-explicit claims to their exact entity revisions. It references the same source
-revision and evidence fragment. Neither imports nor membership create claims.
+explicit claims to their exact entity revisions. It follows each claim's evidence
+associations to the exact fragments and their source revisions. Neither imports nor membership create claims.
 
 [Architecture](../architecture/README.md) supplies the canonical Application,
 Interface, DataObject and exposes identities. The Request API is an interaction
@@ -66,6 +66,45 @@ same revision, locator kind and coordinates before returning views. This
 uniqueness rule applies to one extraction context. A different source with
 identical bytes retains its own identity.
 
+## Scoped evidence for checkout
+
+The [next #61 decision](https://github.com/NesmachnyDN/knowledge-metamodel/issues/61#issuecomment-8254981959)
+extends the #77 witness for KMM-03 and KAC-03. The purchase paragraph gave
+every claim the same evidence, so returning the whole bundle looked correct.
+In the independent checkout design, a Business reviewer can trace validation
+to Loan Service without seeing the API or West target passages. The same
+implementation claim and fragment appear in all three views. West remains
+a proposed target with unknown deployment status.
+
+The [frozen expectations](../../tests/domain-61.test.mjs) specify exact IDs.
+The plan and archive share first-revision bytes but have distinct source
+identities. The implementation points to plan-r1 even when plan-r2 is present.
+The archive and policy both support the requirement. The API claims share
+one passage. Each view returns canonical record references once, ordered by
+revision or fragment ID. Reversing the four input collections preserves the
+result. An empty selection returns four empty collections.
+
+| View        | Claims | Entities | Fragments | Source revisions               |
+| ----------- | ------ | -------- | --------- | ------------------------------ |
+| Business    | 3      | 4        | 4         | archive-r1, plan-r1, policy-r1 |
+| Application | 4      | 5        | 3         | plan-r1, plan-r2               |
+| Technology  | 3      | 5        | 3         | plan-r1, plan-r2, policy-r1    |
+
+For #63, **ADAPT** the existing Apache-2.0 test projection and **REUSE**
+the pinned declarations, Core graph checks and synthetic admission. The
+original projection returned six Business fragments instead of four.
+Require the exact sets above, shared object identity, all six resolved
+excerpts and refusal of dangling references. Missing plan-r1 bytes must
+yield no excerpt even with the archive and plan-r2 available. Admission
+resolves one requested fragment at a time. The projection scopes references
+and grants no access or qualification.
+
+**DEFER** consumer adoption until the installed #3 consumer can demonstrate
+the same scoped references under its exact pin and applicable IAC checks.
+The candidate retains its existing compatibility status. Keep #61 and #63
+open for actual acceptance. To roll back this increment, restore this README
+and the domain test to the #77 base.
+
 ## Acceptance and rollback
 
 Use the existing P0 locked Python and Node directories from the repository root.
@@ -75,7 +114,7 @@ Use the existing P0 locked Python and Node directories from the repository root.
 node tests/domain-61.test.mjs "$node_lock"
 ```
 
-Require six typed claims, three views sharing one application and implementation
+For the original purchase witness require six typed claims, three views sharing one application and implementation
 revision, one paragraph and zero inferred observations. The same bundle must
 fail against the prototype. Require refusal of altered pins, missing, duplicate
 or cyclic imports, identity conflicts, changed endpoints, unsupported releases,
@@ -97,4 +136,4 @@ Defer observed deployment until a source-backed case and separate approval.
 
 Independent review, host gates, #3 installed external consumer and IAC-03/04/05
 remain pending. This candidate confers no release, migration or phase closure.
-Rollback removes this directory, its two checks and the profile index entry.
+Rollback of the entire candidate removes this directory, its two checks and the profile index entry.
