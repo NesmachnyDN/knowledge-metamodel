@@ -165,34 +165,54 @@ const checkout = {
   },
 };
 
-// Frozen expectations in Business, Application, Technology order.
-const expectedCheckout = [
-  {
-    claims: ["impacts-r1", "implementedBy-r1", "requires-r1"],
-    entities: ["application-r1", "process-r1", "security-r1", "validation-r1"],
-    evidence: ["implementation", "requirement", "rule", "security"],
-    sources: ["archive-r1", "plan-r1", "policy-r1"],
-  },
-  {
-    claims: ["accepts-r1", "exposes-r1", "implementedBy-r1", "targets-r1"],
-    entities: ["api-r1", "application-r1", "data-r1", "deployment-r1", "validation-r1"],
-    evidence: ["implementation", "interface", "target"],
-    sources: ["plan-r1", "plan-r2"],
-  },
-  {
-    claims: ["impacts-r1", "implementedBy-r1", "targets-r1"],
-    entities: ["application-r1", "deployment-r1", "process-r1", "security-r1", "validation-r1"],
-    evidence: ["implementation", "security", "target"],
-    sources: ["plan-r1", "plan-r2", "policy-r1"],
-  },
-];
+const businessId = "urn:kmm:domain:business:0.1.0-candidate.1";
+const applicationId = "urn:kmm:domain:application:0.1.0-candidate.1";
+const technologyId = "urn:kmm:domain:technology:0.1.0-candidate.1";
+const domainIds = [applicationId, businessId, technologyId];
+
+const selections = new Map([
+  [businessId, ["requires", "implementedBy", "impacts"]],
+  [applicationId, ["implementedBy", "exposes", "accepts", "targets"]],
+  [technologyId, ["implementedBy", "targets", "impacts"]],
+]);
+
+// Frozen #78 expectations, independent of the selection rules.
+const expectedCheckout = new Map([
+  [
+    businessId,
+    {
+      claims: ["impacts-r1", "implementedBy-r1", "requires-r1"],
+      entities: ["application-r1", "process-r1", "security-r1", "validation-r1"],
+      evidence: ["implementation", "requirement", "rule", "security"],
+      sources: ["archive-r1", "plan-r1", "policy-r1"],
+    },
+  ],
+  [
+    applicationId,
+    {
+      claims: ["accepts-r1", "exposes-r1", "implementedBy-r1", "targets-r1"],
+      entities: ["api-r1", "application-r1", "data-r1", "deployment-r1", "validation-r1"],
+      evidence: ["implementation", "interface", "target"],
+      sources: ["plan-r1", "plan-r2"],
+    },
+  ],
+  [
+    technologyId,
+    {
+      claims: ["impacts-r1", "implementedBy-r1", "targets-r1"],
+      entities: ["application-r1", "deployment-r1", "process-r1", "security-r1", "validation-r1"],
+      evidence: ["implementation", "security", "target"],
+      sources: ["plan-r1", "plan-r2", "policy-r1"],
+    },
+  ],
+]);
 
 test("checkout views include only referenced fragments and exact source revisions", () => {
   const bundle = checkout.bundle;
   const [first, archive] = bundle.source_revisions;
   assert.equal(first.sha256, archive.sha256);
   assert.notEqual(first.source_id, archive.source_id);
-  const selected = views(bundle);
+  const selected = views(bundle, domainIds);
   const reversed = { ...bundle };
   for (const group of [
     "claim_revisions",
@@ -201,9 +221,23 @@ test("checkout views include only referenced fragments and exact source revision
     "source_revisions",
   ])
     reversed[group] = bundle[group].toReversed();
-  assert.deepEqual(views(reversed), selected);
-  for (const [index, view] of selected.entries()) {
-    const expected = expectedCheckout[index];
+  const rules = [...selections].reverse().map(([key, names]) => [key, names.toReversed()]);
+  const reordered = views(reversed, domainIds.toReversed(), rules);
+  assert.deepEqual([...reordered], [...selected]);
+  assert.deepEqual([...selected.keys()], domainIds);
+  const subset = views(bundle, [technologyId, businessId]);
+  assert.deepEqual(
+    [...subset],
+    [
+      [businessId, selected.get(businessId)],
+      [technologyId, selected.get(technologyId)],
+    ],
+  );
+  for (const [moduleId, expected] of expectedCheckout) {
+    const single = views(bundle, [moduleId]);
+    assert.deepEqual([...single.keys()], [moduleId]);
+    const view = single.get(moduleId);
+    assert.deepEqual(view, selected.get(moduleId));
     const fields = [
       ["evidence", "evidence_fragments", "fragment_id"],
       ["sources", "source_revisions", "revision_id"],
@@ -217,13 +251,36 @@ test("checkout views include only referenced fragments and exact source revision
         ids,
         key,
       );
-      for (const row of view[key])
+      for (const [index, row] of view[key].entries()) {
+        assert.equal(row, selected.get(moduleId)[key][index]);
         assert.equal(
           row,
           bundle[group].find((record) => record[field] === row[field]),
         );
+      }
     }
   }
+});
+
+test("domain selection rejects unknown, duplicate and conflicting requests", () => {
+  const bundle = checkout.bundle;
+  for (const invalid of [undefined, null, businessId, [], [null], [""]])
+    assert.throws(() => views(bundle, invalid), /INVALID_SELECTION/);
+  for (const unknown of [release, "Business", "urn:kmm:domain:business:latest"])
+    assert.throws(() => views(bundle, [businessId, unknown]), /UNKNOWN_DOMAIN/);
+  assert.throws(() => views(bundle, [businessId, businessId]), /DUPLICATE_SELECTION/);
+  assert.throws(() => views(bundle, [businessId], []), /INVALID_SELECTION/);
+  assert.throws(
+    () => views(bundle, [businessId], [[businessId, ["requires"]]]),
+    /SELECTION_CONFLICT/,
+  );
+  assert.throws(
+    () => views(bundle, [businessId], [...selections, ...selections]),
+    /DUPLICATE_SELECTION/,
+  );
+  const conflict = [businessId, selections.get(applicationId)];
+  assert.throws(() => views(bundle, [businessId], [...selections, conflict]), /SELECTION_CONFLICT/);
+  assert.throws(() => views(bundle, [businessId], [conflict]), /SELECTION_CONFLICT/);
 });
 
 function select(requested, forward, reverse) {
@@ -233,8 +290,35 @@ function select(requested, forward, reverse) {
   return { profileBytes, profilePin, prior, originals };
 }
 
+function selectDomains(requested, rules) {
+  if (!Array.isArray(requested) || !requested.length) throw Error("INVALID_SELECTION");
+  const resolved = new Map();
+  for (const [moduleId, names] of rules) {
+    const expected = selections.get(moduleId);
+    if (!expected) throw Error("UNKNOWN_DOMAIN");
+    if (
+      !Array.isArray(names) ||
+      names.length !== expected.length ||
+      !expected.every((name) => names.includes(name))
+    )
+      throw Error("SELECTION_CONFLICT");
+    if (resolved.has(moduleId)) throw Error("DUPLICATE_SELECTION");
+    resolved.set(moduleId, new Set(names.map((name) => triples[name][1])));
+  }
+  const selected = new Map();
+  for (const moduleId of requested) {
+    if (typeof moduleId !== "string" || !moduleId) throw Error("INVALID_SELECTION");
+    if (!selections.has(moduleId)) throw Error("UNKNOWN_DOMAIN");
+    if (selected.has(moduleId)) throw Error("DUPLICATE_SELECTION");
+    if (!resolved.has(moduleId)) throw Error("INVALID_SELECTION");
+    selected.set(moduleId, resolved.get(moduleId));
+  }
+  return selected;
+}
+
 // Project structurally valid synthetic bundles only. Admission also checks types and history.
-function views(bundle) {
+function views(bundle, requested, rules = selections) {
+  const relations = selectDomains(requested, rules);
   if (graphFindings(bundle).length) throw Error("CORE_GRAPH_REJECT");
   const identities = new Map();
   for (const [kind, field] of [
@@ -262,14 +346,10 @@ function views(bundle) {
   const sources = bundle.source_revisions.toSorted(byRevision);
   const entities = bundle.entity_revisions.toSorted(byRevision);
   const revisions = bundle.claim_revisions.toSorted(byRevision);
-  return [
-    ["requires", "implementedBy", "impacts"],
-    ["implementedBy", "exposes", "accepts", "targets"],
-    ["implementedBy", "targets", "impacts"],
-  ].map((names) => {
-    const claims = revisions.filter((row) =>
-      names.some((name) => triples[name][1] === row.relation_type_id),
-    );
+  const result = new Map();
+  for (const moduleId of [...relations.keys()].sort(compareIds)) {
+    const relationIds = relations.get(moduleId);
+    const claims = revisions.filter((row) => relationIds.has(row.relation_type_id));
     const endpoints = new Set(
       claims.flatMap((row) => [row.subject_revision_id, row.object_revision_id]),
     );
@@ -278,13 +358,14 @@ function views(bundle) {
     );
     const evidence = fragments.filter((row) => references.has(row.fragment_id));
     const sourceIds = new Set(evidence.map((row) => row.source_revision_id));
-    return {
+    result.set(moduleId, {
       claims,
       entities: entities.filter((row) => endpoints.has(row.revision_id)),
       sources: sources.filter((row) => sourceIds.has(row.revision_id)),
       evidence,
-    };
-  });
+    });
+  }
+  return result;
 }
 
 test("closed domain declarations retain exactly the Architecture intersection", () => {
@@ -323,8 +404,8 @@ test("views share exact revisions and evidence, with no placement inferred", () 
     "7f91c17c462ad2d01653f394077c8e7715ed606b46cd0e6e469bc8b5aded454d",
   );
   const bundle = prior.bundle;
-  const selected = views(bundle);
-  for (const view of selected) {
+  const selected = views(bundle, domainIds);
+  for (const view of selected.values()) {
     assert.equal(view.sources.length, 1);
     assert.equal(view.sources[0], source_revisions[0]);
     assert.equal(view.evidence.length, 1);
@@ -338,27 +419,30 @@ test("views share exact revisions and evidence, with no placement inferred", () 
       bundle.entity_revisions[2],
     );
   }
-  assert.equal(selected[1].claims.at(-1), selected[2].claims.at(-1));
-  assert.deepEqual(
-    selected.map((view) => view.claims.map((row) => row.revision_id)),
-    [
-      ["impacts", "implementedBy", "requires"].map(rev),
-      ["accepts", "exposes", "implementedBy", "targets"].map(rev),
-      ["impacts", "implementedBy", "targets"].map(rev),
-    ],
-  );
-  for (const view of views({ ...bundle, claim_revisions: [] }))
+  assert.equal(selected.get(applicationId).claims.at(-1), selected.get(technologyId).claims.at(-1));
+  for (const [moduleId, names] of [
+    [businessId, ["impacts", "implementedBy", "requires"]],
+    [applicationId, ["accepts", "exposes", "implementedBy", "targets"]],
+    [technologyId, ["impacts", "implementedBy", "targets"]],
+  ]) {
+    assert.deepEqual(
+      selected.get(moduleId).claims.map((row) => row.revision_id),
+      names.map(rev),
+    );
+  }
+  for (const view of views({ ...bundle, claim_revisions: [] }, domainIds).values())
     assert.deepEqual(view, { claims: [], entities: [], evidence: [], sources: [] });
 });
 
 test("checkout refuses dangling fragment and source references before projection", () => {
   const bundle = checkout.bundle;
   assert.throws(
-    () => views({ ...bundle, evidence_fragments: bundle.evidence_fragments.slice(1) }),
+    () =>
+      views({ ...bundle, evidence_fragments: bundle.evidence_fragments.slice(1) }, [applicationId]),
     /CORE_GRAPH_REJECT/,
   );
   assert.throws(
-    () => views({ ...bundle, source_revisions: bundle.source_revisions.slice(1) }),
+    () => views({ ...bundle, source_revisions: bundle.source_revisions.slice(1) }, [applicationId]),
     /CORE_GRAPH_REJECT/,
   );
 });
@@ -401,10 +485,13 @@ if (process.argv[2]) {
     const review = (candidate) => {
       const result = admit(candidate, fragment_id);
       if (result.status !== "ACCEPT_EXCERPT") throw Error(result.status);
-      return { result, selected: views(candidate.bundle) };
+      return { result, selected: views(candidate.bundle, domainIds) };
     };
     const { result, selected } = review(prior);
-    assert.equal(selected[0].claims[1], selected[2].claims[1]);
+    const implementation = (moduleId) =>
+      selected.get(moduleId).claims.find((row) => row.revision_id === rev("implementedBy"));
+    assert.equal(implementation(businessId), prior.bundle.claim_revisions[1]);
+    assert.equal(implementation(technologyId), implementation(businessId));
     assert.equal(result.status, "ACCEPT_EXCERPT");
     assert.equal(result.excerpt, original.toString().trimEnd());
     assert.equal(result.profileId, release);
