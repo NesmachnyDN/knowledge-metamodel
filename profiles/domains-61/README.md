@@ -82,7 +82,7 @@ identities. The implementation points to plan-r1 even when plan-r2 is present.
 The archive and policy both support the requirement. The API claims share
 one passage. Each view returns canonical record references once, ordered by
 revision or fragment ID. Reversing the four input collections preserves the
-result. An empty selection returns four empty collections.
+result. With no claims, each requested view returns four empty collections.
 
 | View        | Claims | Entities | Fragments | Source revisions               |
 | ----------- | ------ | -------- | --------- | ------------------------------ |
@@ -104,6 +104,33 @@ the same scoped references under its exact pin and applicable IAC checks.
 The candidate retains its existing compatibility status. Keep #61 and #63
 open for actual acceptance. To roll back this increment, restore this README
 and the domain test to the #77 base.
+
+## Selecting a checkout view by module ID
+
+The [#61 continuation](https://github.com/NesmachnyDN/knowledge-metamodel/issues/61#issuecomment-8259307397)
+adapts the Apache-2.0 #78 test projection for KMM-03/KAC-03 and KMM-06.
+A reviewer can request Business alone with
+`views(checkout.bundle, ["urn:kmm:domain:business:0.1.0-candidate.1"])`.
+The test uses the exact IDs declared in the three linked modules above.
+One projection returns a map keyed by the requested IDs in sorted order.
+The table's claim selections apply to explicit relation IDs in the same
+validated bundle. A shared implementation retains its claim revision, endpoints,
+evidence association, fragment and source revision by reference.
+
+Require a nonempty array of module IDs. Missing or malformed requests give
+`INVALID_SELECTION`. Unknown IDs, including the composite profile ID, give
+`UNKNOWN_DOMAIN`. Repeated IDs or identical rules give `DUPLICATE_SELECTION`.
+A different relation set for a declared ID gives `SELECTION_CONFLICT`.
+The test can supply rule entries to exercise these failures before projection.
+
+For #63, **REUSE** the pinned Core, synthetic admission and #78 expectations.
+Require each single request to match all four frozen ID lists and the same
+records in the combined result. Reverse request, rule, relation and bundle
+order and require identical output. **DEFER** consumer use until #3 can
+exercise the installed OKP consumer. This DEV/TEST witness adds no runtime
+interface or change to declarations, imports, compatibility or pins.
+To roll back only this continuation, restore this README and
+`tests/domain-61.test.mjs` from `1ca8f324dd6fbbc66065470a181b40967a4ed62a`.
 
 ## Acceptance and rollback
 
