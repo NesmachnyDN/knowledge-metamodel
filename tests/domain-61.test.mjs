@@ -207,6 +207,51 @@ const expectedCheckout = new Map([
   ],
 ]);
 
+// Frozen #79 checkout unions, traced from the explicit claims and passages.
+const architectureCases = [
+  [
+    domainIds,
+    {
+      claims: [
+        "accepts-r1",
+        "exposes-r1",
+        "impacts-r1",
+        "implementedBy-r1",
+        "requires-r1",
+        "targets-r1",
+      ],
+      entities: [
+        "api-r1",
+        "application-r1",
+        "data-r1",
+        "deployment-r1",
+        "process-r1",
+        "security-r1",
+        "validation-r1",
+      ],
+      evidence: ["implementation", "interface", "requirement", "rule", "security", "target"],
+      sources: ["archive-r1", "plan-r1", "plan-r2", "policy-r1"],
+    },
+  ],
+  [
+    [businessId, technologyId],
+    {
+      claims: ["impacts-r1", "implementedBy-r1", "requires-r1", "targets-r1"],
+      entities: ["application-r1", "deployment-r1", "process-r1", "security-r1", "validation-r1"],
+      evidence: ["implementation", "requirement", "rule", "security", "target"],
+      sources: ["archive-r1", "plan-r1", "plan-r2", "policy-r1"],
+    },
+  ],
+];
+
+const compareIds = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const viewFields = [
+  ["evidence", "evidence_fragments", "fragment_id"],
+  ["sources", "source_revisions", "revision_id"],
+  ["claims", "claim_revisions", "revision_id"],
+  ["entities", "entity_revisions", "revision_id"],
+];
+
 test("checkout views include only referenced fragments and exact source revisions", () => {
   const bundle = checkout.bundle;
   const [first, archive] = bundle.source_revisions;
@@ -214,13 +259,7 @@ test("checkout views include only referenced fragments and exact source revision
   assert.notEqual(first.source_id, archive.source_id);
   const selected = views(bundle, domainIds);
   const reversed = { ...bundle };
-  for (const group of [
-    "claim_revisions",
-    "entity_revisions",
-    "evidence_fragments",
-    "source_revisions",
-  ])
-    reversed[group] = bundle[group].toReversed();
+  for (const [, group] of viewFields) reversed[group] = bundle[group].toReversed();
   const rules = [...selections].reverse().map(([key, names]) => [key, names.toReversed()]);
   const reordered = views(reversed, domainIds.toReversed(), rules);
   assert.deepEqual([...reordered], [...selected]);
@@ -238,13 +277,7 @@ test("checkout views include only referenced fragments and exact source revision
     assert.deepEqual([...single.keys()], [moduleId]);
     const view = single.get(moduleId);
     assert.deepEqual(view, selected.get(moduleId));
-    const fields = [
-      ["evidence", "evidence_fragments", "fragment_id"],
-      ["sources", "source_revisions", "revision_id"],
-      ["claims", "claim_revisions", "revision_id"],
-      ["entities", "entity_revisions", "revision_id"],
-    ];
-    for (const [key, group, field] of fields) {
+    for (const [key, group, field] of viewFields) {
       const ids = expected[key].map(checkoutId);
       assert.deepEqual(
         view[key].map((row) => row[field]),
@@ -260,6 +293,69 @@ test("checkout views include only referenced fragments and exact source revision
       }
     }
   }
+});
+
+function architectureView(bundle, children) {
+  const selected = [...views(bundle, children).values()];
+  const aggregate = {};
+  for (const [key, , field] of viewFields) {
+    // Each child references the same graph-validated records.
+    const records = new Set(selected.flatMap((view) => view[key]));
+    aggregate[key] = [...records].sort((a, b) => compareIds(a[field], b[field]));
+  }
+  return aggregate;
+}
+
+function checkArchitecture(bundle, children, expected) {
+  const aggregate = architectureView(bundle, children);
+  for (const [key, group, field] of viewFields) {
+    const ids = expected[key].map(checkoutId);
+    assert.deepEqual(
+      aggregate[key].map((row) => row[field]),
+      ids,
+      key,
+    );
+    for (const [index, row] of aggregate[key].entries())
+      assert.equal(
+        row,
+        bundle[group].find((record) => record[field] === ids[index]),
+      );
+  }
+  const implementation = aggregate.claims.find(
+    (row) => row.revision_id === checkoutId("implementedBy-r1"),
+  );
+  assert.equal(implementation.evidence[0].fragment_id, checkoutId("implementation"));
+  assert.equal(aggregate.evidence[0].source_revision_id, checkoutId("plan-r1"));
+  const [archive, first, second] = aggregate.sources;
+  assert.equal(archive.sha256, first.sha256);
+  assert.notEqual(archive.source_id, first.source_id);
+  assert.equal(first.source_id, second.source_id);
+  return aggregate;
+}
+
+for (const [children, expected] of architectureCases) {
+  test(`Architecture groups ${children.length} selected checkout domains`, () => {
+    const bundle = checkout.bundle;
+    const aggregate = checkArchitecture(bundle, children, expected);
+    const reversed = { ...bundle };
+    for (const [, group] of viewFields) reversed[group] = bundle[group].toReversed();
+    assert.deepEqual(architectureView(reversed, children.toReversed()), aggregate);
+    assert.deepEqual(architectureView({ ...bundle, claim_revisions: [] }, children), {
+      claims: [],
+      entities: [],
+      evidence: [],
+      sources: [],
+    });
+  });
+}
+
+test("Architecture refuses invalid child selections", () => {
+  for (const [children, error] of [
+    [[], /INVALID_SELECTION/],
+    [[businessId, release], /UNKNOWN_DOMAIN/],
+    [[technologyId, technologyId], /DUPLICATE_SELECTION/],
+  ])
+    assert.throws(() => architectureView(checkout.bundle, children), error);
 });
 
 test("domain selection rejects unknown, duplicate and conflicting requests", () => {
@@ -338,7 +434,6 @@ function views(bundle, requested, rules = selections) {
     if (locations.has(key)) throw Error("EVIDENCE_ALIAS");
     locations.add(key);
   }
-  const compareIds = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   const byRevision = (a, b) => compareIds(a.revision_id, b.revision_id);
   const fragments = bundle.evidence_fragments.toSorted((a, b) =>
     compareIds(a.fragment_id, b.fragment_id),
@@ -465,6 +560,8 @@ if (process.argv[2]) {
       assert.equal(result.status, "ACCEPT_EXCERPT");
       assert.equal(result.excerpt, excerpt);
     }
+    for (const [children, expected] of architectureCases)
+      checkArchitecture(checkout.bundle, children, expected);
     const withoutFirst = new Map(checkoutOriginals);
     withoutFirst.delete(checkoutId("plan-r1"));
     const unavailable = configureSyntheticAdmission(Ajv, {

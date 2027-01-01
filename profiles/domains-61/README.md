@@ -132,6 +132,51 @@ interface or change to declarations, imports, compatibility or pins.
 To roll back only this continuation, restore this README and
 `tests/domain-61.test.mjs` from `1ca8f324dd6fbbc66065470a181b40967a4ed62a`.
 
+## Grouping selected checkout views under Architecture
+
+The [#61 continuation](https://github.com/NesmachnyDN/knowledge-metamodel/issues/61#issuecomment-8265786694)
+demonstrates KMM-03/KAC-03 in DEV/TEST. A reviewer can follow validation
+through Loan Service to West and check encryption in one view. Calling
+`architectureView(checkout.bundle, [businessId, technologyId])` omits the
+API claims and their passage. West remains a proposed target.
+
+For #63, **REUSE** the Apache-2.0 #79 checkout, pinned synthetic admission
+and keyed views. **ADAPT** the test projection to group only the explicitly
+selected children. The graph check establishes unique IDs and each leaf
+references the same bundle records. A set of those references removes overlap
+before sorting by revision or fragment ID. Architecture adds no type inheritance
+or inferred claims. The composite release ID still gives `UNKNOWN_DOMAIN`.
+
+| Selected children                 | Claims | Entities | Fragments | Source revisions |
+| --------------------------------- | ------ | -------- | --------- | ---------------- |
+| Business, Application, Technology | 6      | 7        | 6         | 4                |
+| Business, Technology              | 4      | 5        | 5         | 4                |
+
+Require the [exact checkout IDs](../../tests/domain-61.test.mjs) and original
+object references in both orders. The implementation retains `plan-r1` alongside
+`plan-r2` and the distinct equal-content `archive-r1`. Empty claims give four
+empty collections. Invalid, unknown and duplicate selections must fail.
+
+Author checks on 2027-01-01 used Node 22.23.2 and local Ajv 8.12.0. With
+the frozen expectations, concatenating child views failed both group tests
+and the admission test even after all six excerpts resolved. The full group
+returned ten fragments instead of six. After deduplication,
+`node tests/domain-61.test.mjs /usr/share/nodejs --local` passed 9/9.
+The host must run the locked Ajv 8.20.0 check below.
+
+**DEFER** consumer use until #3 demonstrates the same scoped result under
+its exact pin and applicable IAC-03/04/05 checks. This test adds no runtime
+API, normative schema, semantic IDs, pins or compatibility change. The
+reusable lesson for #63 is to count shared records once while preserving
+distinct source histories. The existing intake owner handles deduplication.
+
+For delivery require host `make quick`, hosted quality and Ready CI,
+independent exact-base/HEAD full-diff review across all eight dimensions,
+protected expected-HEAD merge, post-merge CI, Product Alignment and Workspace
+Closure. This evidence grants no phase or consumer acceptance. To roll back
+this increment restore this README and `tests/domain-61.test.mjs` from
+`20a18196aaa1a91216cd459960b47d43ed92d817`.
+
 ## Acceptance and rollback
 
 Use the existing P0 locked Python and Node directories from the repository root.
