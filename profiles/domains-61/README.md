@@ -224,6 +224,65 @@ owner handles deduplication.
 To roll back this follow-up, restore this README and
 `tests/domain-61.test.mjs` from `c8c21ee926e8cae95a5a27cd3558ebd310b211d9`.
 
+## Infrastructure and the independent inventory report
+
+The [#61 continuation](https://github.com/NesmachnyDN/knowledge-metamodel/issues/61#issuecomment-8276460361)
+extends [PR #83](https://github.com/NesmachnyDN/knowledge-metamodel/pull/83)
+under the [Architecture subdomain roadmap](../../docs/product/ROADMAP.md#architecture-subdomains-p2-direction-61).
+A reviewer can compare the North design with a South inventory report.
+The [synthetic test](../../tests/domain-61.test.mjs) uses the #83 design
+as trusted history. All suffixes below use `urn:kmm:example:domain-61:ecm-`.
+
+| Source    | Revision     | Fragment  | UTF-8 bytes | Exact excerpt                                               |
+| --------- | ------------ | --------- | ----------- | ----------------------------------------------------------- |
+| design    | design-r2    | target    | [155, 207)  | The boxed ECM application targets the North cluster.        |
+| inventory | inventory-r1 | placement | [0, 59)     | The boxed ECM application is deployed on the South cluster. |
+
+The sole Application-to-DeploymentTarget relation is `targets`. The
+original `targets-r1` still connects `application-r1` to `deployment-r1`
+(North cluster). Its only association is `target` with stance `supports`.
+The inventory fragment resolves directly by ID and has no claim association.
+Following [#60 T06](../../docs/discovery/conflict-triage-60.md), intent
+and reported operation can coexist. The report neither corrects the design
+nor establishes a contradiction. Actual placement remains unknown.
+
+Following [#54](../../docs/discovery/derived-view-54.md), the Infrastructure
+view includes only records reachable from selected claims. Both bundles
+must return these exact canonical references in order.
+
+| Records          | Suffixes                              |
+| ---------------- | ------------------------------------- |
+| Claims           | exposes-r1, targets-r1                |
+| Entities         | api-r1, application-r1, deployment-r1 |
+| Fragments        | boundary, confirmation, target        |
+| Source revisions | design-r1, design-r2                  |
+
+Require all seven #83 selections in both bundles, including reordered inputs
+and empty claims. Neither `placement` nor `inventory-r1` appears in any view.
+This scoped exclusion says nothing about coverage of operating deployments.
+
+For [#63](https://github.com/NesmachnyDN/knowledge-metamodel/issues/63),
+**REUSE** the Apache-2.0 KMM typed admission, graph and history checks,
+original resolution and reference projection. **GAP** the profile lacks
+an approved relation for observed placement. A disposable attempt using
+the existing undeclared test predicate `urn:kmm:example:observedAt` from
+`application-r1` to `south-r1` must return `RELATION_UNDECLARED`. Adding
+a `contradicts` edge to the original claim returns `CORE_HISTORY_REJECT`.
+A dangling inventory source returns `CORE_GRAPH_REJECT`.
+
+The local red check used `targets` for the attempted South assertion and
+returned `ACCEPT_EXCERPT` instead of refusal. Structural validity, typed
+endpoints and exact bytes cannot qualify the passage as design intent.
+With the undeclared predicate the refusal passed. Node 22.23.2 and Ajv
+8.12.0 passed 11/11 domain tests. **DEFER** an observed claim until
+separate approval of its semantics and evidence scope. The reusable
+distinction is between resolving a report and qualifying its assertion.
+The existing #63 intake owner handles deduplication. No package or
+consumer pin changes. Locked checks and independent review remain pending.
+
+To roll back this continuation, restore this README and
+`tests/domain-61.test.mjs` from `ee38bd89c6c4da93004bc2bec36356492ecb2bd2`.
+
 ## Acceptance and rollback
 
 Use the existing P0 locked Python and Node directories from the repository root.
