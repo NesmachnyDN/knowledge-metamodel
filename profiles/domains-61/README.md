@@ -177,6 +177,53 @@ Closure. This evidence grants no phase or consumer acceptance. To roll back
 this increment restore this README and `tests/domain-61.test.mjs` from
 `20a18196aaa1a91216cd459960b47d43ed92d817`.
 
+## Boxed ECM document registration
+
+The [#61 follow-up to #80 and #82](https://github.com/NesmachnyDN/knowledge-metamodel/issues/61#issuecomment-8276280497)
+exercises three questions in one synthetic design for KMM/KAC-01, 02, 03
+and 06. The [test](../../tests/domain-61.test.mjs) uses explicit selections
+within this example. The module IDs still select the original domain views.
+
+| Question                        | Design claims                                                                                   | Evidence gap                                                                                           |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Security across Architecture    | The encryption requirement impacts document registration.                                       | An operating control requires independent evidence.                                                    |
+| Integration under Application   | The boxed ECM application exposes the Registration API, which accepts a document.               | The caller is unknown.                                                                                 |
+| Infrastructure under Technology | The application targets the North cluster. The exposed API identifies the boundary to plan for. | Actual placement is unknown. A later observation needs separate evidence and must preserve the target. |
+
+Integration and Infrastructure share the exact `exposes-r1` claim, its
+application and interface revisions and both supporting fragments.
+`boundary` and `confirmation` locate the same sentence in `design-r1`
+and `design-r2`. These revisions of one source have identical bytes.
+The combined view retains both revisions once each. Only Integration
+selects the document input passage and only Infrastructure selects the
+target passage. Security alone returns the protection passage from
+`design-r1` and its two endpoints.
+
+For #63, **REUSE** the Apache-2.0 KMM declarations, typed admission and
+graph checks. **ADAPT** the checkout test to answer the three questions
+with the same projection and reference union. The existing declarations
+cover the design. Application still owns all four relations. The test
+keys carry no inheritance or declaration authority. **DEFER** consumer
+use until #3 demonstrates the same scoped results under its exact pin
+and IAC-03/04/05. The installed consumer would need an approved selection
+contract. The profile alone does not specify these questions.
+
+For DEV/TEST acceptance, require the seven independently listed ID sets
+in every request order. Pair each rotation with the original bundle
+and its reverse with the reversed bundle collections.
+Check canonical references, five exact excerpts, unknown and duplicate
+key rejection and four empty collections for every selection without
+claims. The full view contains four claims, six entities, five fragments
+and two source revisions. Concatenating child views duplicated `design-r1`
+for Security plus Integration. With reference deduplication the local
+Node 22.23.2 and Ajv 8.12.0 check passed 11/11. Locked checks and independent
+review remain pending. The reusable distinction for #63 is between
+shared claims and distinct revisions with equal bytes. The existing intake
+owner handles deduplication.
+
+To roll back this follow-up, restore this README and
+`tests/domain-61.test.mjs` from `c8c21ee926e8cae95a5a27cd3558ebd310b211d9`.
+
 ## Acceptance and rollback
 
 Use the existing P0 locked Python and Node directories from the repository root.
