@@ -91,6 +91,13 @@ knowledge references. Any normative addition requires a separate approved
 contract. Shared engineering practices are tracked in
 [OKP #126](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/126).
 
+## Deferred proof-oriented knowledge discovery (P2–P4)
+
+- P2/P4 — [#85](https://github.com/NesmachnyDN/knowledge-metamodel/issues/85): assess portable derivation evidence, exact premise/rule provenance and answer/abstention semantics against existing claim/evidence, #34/#54/#58/#60. Use one synthetic architecture question; reuse existing model, no mandatory Prolog or new proof ontology. Coordinate [OKP #283](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/283) P3 conditional read-only answer pilot.
+- P3/P4 — [#5](https://github.com/NesmachnyDN/knowledge-metamodel/issues/5) and [OKP #6](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/6): qualify federated provider identity/provenance, scope and conflict/absence with two offline synthetic providers; Agent Knowledge Protocol is a reference, no network/mandatory external service; authority/access stays consumer-owned.
+- P2 — [OKP #284](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/284): optional explainable ordered phrase matching for source-grounded intake diagnostics. Consumer owns algorithm; KMM changes only if demonstrated portable gap. No clinical dictionaries, auto-approval or new type by default.
+- Nistor's [v1 research](https://www.alphaxiv.org/abs/2612.towards-fully-symbolic-knowledge-representation-and-reasoning-with-llms), [OpenAristotle](https://open-aristotle.com/), [AKP](https://agent-knowledge-protocol.com/) and [Kolonin/Arinicheva v3](https://arxiv.org/abs/2511.05969) are bounded references only. Compare against current capabilities and measure supported answers, abstention, original locator fidelity, cost, error and coverage. Respect #63 product/knowledge disposition and IAC prerequisites; P1/lexical search and existing priority unchanged.
+
 ## Archived architecture-assistant semantic references
 
 Owner-approved discovery (2026-12-29, [#41](https://github.com/NesmachnyDN/knowledge-metamodel/issues/41)); coordinate with
