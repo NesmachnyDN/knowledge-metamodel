@@ -95,3 +95,26 @@ decision, independent review and coordinated IAC assessment.
 ## Coordinated delivery with OKP
 
 Follow the [KMM–OKP integration contract](../integration/okp-contract.md) and its IAC milestones. P1 supplies core identity/revision/evidence and the first minimal local package; P2 supplies the actual profile, graph constraints, supported mapping and minimal offline consumer/preview proof **before OKP P2 semantic implementation**. This pulls forward only the required subset of P3/P5, not full later phases. P4 qualification semantics precede OKP P4 evolution. OKP P1 lexical search remains independent of KMM runtime; coordinate interfaces, not lockstep release schedules.
+
+### P2 domain selection for the OKP consumer
+
+A reviewer should be able to trace the same implementation claim to its
+original passage from Business, Application or Technology. Reuse the
+[synthetic example](../../profiles/domains-61/README.md) from PRs #77–79
+under the [#63 decision](https://github.com/NesmachnyDN/knowledge-metamodel/issues/63#issuecomment-8259767455).
+The test holds the selection rules. The composite profile alone cannot
+supply them to an installed consumer.
+
+- [#61](https://github.com/NesmachnyDN/knowledge-metamodel/issues/61) owns the proposed
+  versioned mapping from module IDs to explicit relation IDs (KMM/KAC-01,
+  02, 03, 06). Keep declaration ownership separate from view membership.
+  Any normative format or compatibility change needs separate approval.
+- Reuse [#54](https://github.com/NesmachnyDN/knowledge-metamodel/issues/54) to distinguish
+  proven absence from incomplete or unknown coverage. Verify all seven
+  nonempty selections against the [frozen IDs](../../tests/domain-61.test.mjs).
+  Preserve exact revisions and shared evidence in any order. Reject invalid
+  selections and broken links. A design target cannot prove deployment.
+- Defer installed adoption to [#3](https://github.com/NesmachnyDN/knowledge-metamodel/issues/3)
+  and the existing pre-P2 IAC-03/04/05 checks. Record actual consumer results
+  in [OKP #147](https://github.com/NesmachnyDN/obsidian-knowledge-platform/issues/147).
+  Keep P1, current pins and independent research unchanged.
