@@ -19,6 +19,39 @@ external consumer acceptance and phase closure remain outstanding. Under the
 
 For every covered current and future research issue, record the prospective product disposition under [ENG-RESEARCH-VALUE-01 (#63)](https://github.com/NesmachnyDN/knowledge-metamodel/issues/63). Independently assess professional knowledge contribution for substantive discovery, including valuable retrospective results, under the [owner knowledge-contribution decision](https://github.com/NesmachnyDN/knowledge-metamodel/issues/63#issuecomment-8216783035). Use existing bounded issues and consumer acceptance for actual product improvements; no implied normative change, phase completion or forced adoption. A separate verified intake process owns knowledge delivery; it must not block an independent eligible engineering task unless a real prerequisite exists.
 
+## Architecture subdomains (P2 direction, #61)
+
+Under [#61](https://github.com/NesmachnyDN/knowledge-metamodel/issues/61)
+(KMM/KAC-01, 02, 03, 06), extend the [domain candidate](../../profiles/domains-61/README.md)
+one reviewed question at a time. PRs #77–79 qualify composition, scoped
+evidence and keyed selection in synthetic examples. [PR #80](https://github.com/NesmachnyDN/knowledge-metamodel/pull/80)
+verified the Architecture parent view as the union of explicitly selected
+children in tests. Next, exercise these planned
+subdomains on one synthetic document registration case:
+
+- **Information security** (cross-cutting under Architecture): trace an
+  encryption requirement to the affected process. Require independent
+  evidence before claiming that a control operates.
+- **Integration** (under Application): trace the application to its
+  interface and accepted document. Keep the caller unknown unless a
+  source identifies it.
+- **Infrastructure** (under Technology): trace the application to its
+  target cluster. A deployment observation needs separate evidence.
+  Preserve the design if observed placement differs.
+
+For each step freeze expected IDs for individual and combined selections.
+Require the same results in any order, one reference per canonical revision,
+only evidence reachable from selected claims, and distinct source revisions
+even for identical text. Reject unknown or duplicate selections. Empty
+claims yield no links. Grouping neither implies type inheritance nor changes
+declaration ownership. Reuse existing types first and record gaps under
+[#63](https://github.com/NesmachnyDN/knowledge-metamodel/issues/63).
+
+Independent KMM research may proceed while OKP is busy. Keep P1 unchanged.
+New normative semantics require a separate approved contract. Installed
+consumer adoption remains subject to [#3](https://github.com/NesmachnyDN/knowledge-metamodel/issues/3)
+and [IAC-03–05](../integration/okp-contract.md#phase-dependencies-and-shared-acceptance).
+
 ## Deferred artifact locations
 
 - Synthetic valid/invalid examples currently live with conformance fixtures in
