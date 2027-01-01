@@ -192,29 +192,34 @@ const ecmPassages = {
   protection: ["design-r1", encryption],
   target: ["design-r2", placement],
 };
-const { candidate: ecm, originals: ecmOriginals } = design(
-  ecmId,
-  [
-    ["design", "design-r1", specification],
-    ["design", "design-r2", specification],
-  ],
-  ecmPassages,
-  {
-    process: "Document registration",
-    security: "Encryption requirement",
-    application: "Boxed ECM application",
-    api: "Registration API",
-    data: "Document",
-    deployment: "North cluster",
-  },
-  {
-    impacts: ["protection"],
-    exposes: ["boundary", "confirmation"],
-    accepts: ["document"],
-    targets: ["target"],
-  },
-);
-
+const ecmDesign = (extraDocuments, passages) =>
+  design(
+    ecmId,
+    [
+      ["design", "design-r1", specification],
+      ["design", "design-r2", specification],
+      ...extraDocuments,
+    ],
+    passages,
+    {
+      process: "Document registration",
+      security: "Encryption requirement",
+      application: "Boxed ECM application",
+      api: "Registration API",
+      data: "Document",
+      deployment: "North cluster",
+    },
+    {
+      impacts: ["protection"],
+      exposes: ["boundary", "confirmation"],
+      accepts: ["document"],
+      targets: ["target"],
+    },
+  );
+const { candidate: ecm, originals: ecmOriginals } = ecmDesign([], ecmPassages);
+const report = "The boxed ECM application is deployed on the South cluster.";
+const inventoryPassages = { ...ecmPassages, placement: ["inventory-r1", report] };
+const inventory = ecmDesign([["inventory", "inventory-r1", report]], inventoryPassages);
 const businessId = "urn:kmm:domain:business:0.1.0-candidate.1";
 const applicationId = "urn:kmm:domain:application:0.1.0-candidate.1";
 const technologyId = "urn:kmm:domain:technology:0.1.0-candidate.1";
@@ -345,19 +350,14 @@ function architectureView(bundle, children, allowed = selections) {
 
 function checkRecords(bundle, aggregate, expected, recordId) {
   for (const [key, group, field] of viewFields) {
-    const ids = expected[key].map(recordId);
-    assert.deepEqual(
-      aggregate[key].map((row) => row[field]),
-      ids,
-      key,
-    );
+    const ids = aggregate[key].map((row) => row[field]);
+    assert.deepEqual(ids, expected[key].map(recordId), key);
     for (const row of aggregate[key]) {
       const canonical = bundle[group].find((record) => record[field] === row[field]);
       assert.equal(row, canonical);
     }
   }
 }
-
 function checkGroup(bundle, children, expected, recordId, allowed) {
   const aggregate = architectureView(bundle, children, allowed);
   checkRecords(bundle, aggregate, expected, recordId);
@@ -366,18 +366,13 @@ function checkGroup(bundle, children, expected, recordId, allowed) {
   for (const [index] of children.entries()) {
     const order = children.slice(index).concat(children.slice(0, index));
     if (index) checkRecords(bundle, architectureView(bundle, order, allowed), expected, recordId);
-    checkRecords(
-      bundle,
-      architectureView(reversed, order.toReversed(), allowed),
-      expected,
-      recordId,
-    );
+    const reverseView = architectureView(reversed, order.toReversed(), allowed);
+    checkRecords(bundle, reverseView, expected, recordId);
   }
   const empty = architectureView({ ...bundle, claim_revisions: [] }, children, allowed);
   assert.deepEqual(empty, { claims: [], entities: [], evidence: [], sources: [] });
   return aggregate;
 }
-
 function checkArchitecture(bundle, children, expected) {
   const aggregate = checkGroup(bundle, children, expected, checkoutId, selections);
   const implementation = aggregate.claims.find(
@@ -457,25 +452,18 @@ test("boxed ECM registration scopes all seven selections to canonical design rec
   assert.equal(first.sha256, second.sha256);
   assert.deepEqual(ecmOriginals.get(first.revision_id), ecmOriginals.get(second.revision_id));
   const exposure = bundle.claim_revisions.find((row) => row.revision_id === ecmId("exposes-r1"));
-  assert.deepEqual(
-    exposure.evidence.map((edge) => edge.fragment_id),
-    [ecmId("boundary"), ecmId("confirmation")],
-  );
+  const fragments = exposure.evidence.map((edge) => edge.fragment_id);
+  assert.deepEqual(fragments, [ecmId("boundary"), ecmId("confirmation")]);
   for (const [selection, expected] of Object.entries(ecmCases))
-    checkGroup(bundle, selection.split(" "), expected, ecmId, ecmSelections);
+    for (const candidate of [ecm, inventory.candidate])
+      checkGroup(candidate.bundle, selection.split(" "), expected, ecmId, ecmSelections);
 });
-
 test("boxed ECM selections reject unknown and duplicate keys and preserve module boundaries", () => {
+  const selectEcm = (keys) => architectureView(ecm.bundle, keys, ecmSelections);
   for (const unknown of [applicationId, release, "caller"])
-    assert.throws(
-      () => architectureView(ecm.bundle, ["security", unknown], ecmSelections),
-      /UNKNOWN_DOMAIN/,
-    );
-  assert.throws(
-    () => architectureView(ecm.bundle, ["integration", "integration"], ecmSelections),
-    /DUPLICATE_SELECTION/,
-  );
-  assert.throws(() => architectureView(ecm.bundle, [], ecmSelections), /INVALID_SELECTION/);
+    assert.throws(() => selectEcm(["security", unknown]), /UNKNOWN_DOMAIN/);
+  assert.throws(() => selectEcm(["integration", "integration"]), /DUPLICATE_SELECTION/);
+  assert.throws(() => selectEcm([]), /INVALID_SELECTION/);
   assert.throws(() => views(ecm.bundle, ["security"]), /UNKNOWN_DOMAIN/);
 });
 
@@ -600,22 +588,25 @@ test("closed domain declarations retain exactly the Architecture intersection", 
   const profile = JSON.parse(profileBytes);
   assert.equal(profile.profile_id, release);
   assert.deepEqual(profile.properties, []);
-  assert.deepEqual(
-    profile.types.map((row) => row.type_id),
-    Object.values(types).sort(),
-  );
+  const typeIds = profile.types.map((row) => row.type_id);
+  assert.deepEqual(typeIds, Object.values(types).sort());
   const expected = Object.values(triples).map(([from, relation_type_id, to]) => ({
     relation_type_id,
     domain_type_id: types[from],
     range_type_id: types[to],
   }));
-  assert.deepEqual(
-    profile.relations,
-    expected.sort((a, b) => a.relation_type_id.localeCompare(b.relation_type_id)),
+  expected.sort((a, b) => a.relation_type_id.localeCompare(b.relation_type_id));
+  assert.deepEqual(profile.relations, expected);
+  const shared = profile.relations.filter(
+    (row) => row.relation_type_id === exposes.relation_type_id,
+  );
+  assert.deepEqual(shared, [exposes]);
+  const placementRelations = profile.relations.filter(
+    (row) => row.domain_type_id === application && row.range_type_id === types.deployment,
   );
   assert.deepEqual(
-    profile.relations.filter((row) => row.relation_type_id === exposes.relation_type_id),
-    [exposes],
+    placementRelations.map((row) => row.relation_type_id),
+    [triples.targets[1]],
   );
   assert.ok(!profile.relations.some((row) => row.relation_type_id === reads.relation_type_id));
   assert.throws(
@@ -638,14 +629,10 @@ test("views share exact revisions and evidence, with no placement inferred", () 
     assert.equal(view.sources[0], source_revisions[0]);
     assert.equal(view.evidence.length, 1);
     assert.equal(view.evidence[0], evidence_fragments[0]);
-    assert.equal(
-      view.claims.find((row) => row.revision_id === rev("implementedBy")),
-      bundle.claim_revisions[1],
-    );
-    assert.equal(
-      view.entities.find((row) => row.revision_id === rev("application")),
-      bundle.entity_revisions[2],
-    );
+    const implementation = view.claims.find((row) => row.revision_id === rev("implementedBy"));
+    const service = view.entities.find((row) => row.revision_id === rev("application"));
+    assert.equal(implementation, bundle.claim_revisions[1]);
+    assert.equal(service, bundle.entity_revisions[2]);
   }
   assert.equal(selected.get(applicationId).claims.at(-1), selected.get(technologyId).claims.at(-1));
   for (const [moduleId, names] of [
@@ -653,26 +640,19 @@ test("views share exact revisions and evidence, with no placement inferred", () 
     [applicationId, ["accepts", "exposes", "implementedBy", "targets"]],
     [technologyId, ["impacts", "implementedBy", "targets"]],
   ]) {
-    assert.deepEqual(
-      selected.get(moduleId).claims.map((row) => row.revision_id),
-      names.map(rev),
-    );
+    const ids = selected.get(moduleId).claims.map((row) => row.revision_id);
+    assert.deepEqual(ids, names.map(rev));
   }
   for (const view of views({ ...bundle, claim_revisions: [] }, domainIds).values())
     assert.deepEqual(view, { claims: [], entities: [], evidence: [], sources: [] });
 });
 
 test("checkout refuses dangling fragment and source references before projection", () => {
-  const bundle = checkout.bundle;
-  assert.throws(
-    () =>
-      views({ ...bundle, evidence_fragments: bundle.evidence_fragments.slice(1) }, [applicationId]),
-    /CORE_GRAPH_REJECT/,
-  );
-  assert.throws(
-    () => views({ ...bundle, source_revisions: bundle.source_revisions.slice(1) }, [applicationId]),
-    /CORE_GRAPH_REJECT/,
-  );
+  for (const group of ["evidence_fragments", "source_revisions"]) {
+    const bundle = structuredClone(checkout.bundle);
+    bundle[group].shift();
+    assert.throws(() => views(bundle, [applicationId]), /CORE_GRAPH_REJECT/);
+  }
 });
 
 if (process.argv[2]) {
@@ -683,33 +663,63 @@ if (process.argv[2]) {
     assert.equal(version, process.argv[3] === "--local" ? "8.12.0" : "8.20.0");
     const trusted = select(release, compatibility, compatibility);
     const admit = configureSyntheticAdmission(Ajv, trusted);
-    const checkExcerpts = (candidate, originals, passages, recordId) => {
-      const resolveExcerpt = configureSyntheticAdmission(Ajv, {
-        ...trusted,
-        prior: candidate,
-        originals,
-      });
+    const checkExcerpts = ({ candidate, originals }, passages, recordId, prior = candidate) => {
+      const resolveExcerpt = configureSyntheticAdmission(Ajv, { ...trusted, prior, originals });
       for (const [name, [, excerpt]] of Object.entries(passages)) {
         const result = resolveExcerpt(candidate, recordId(name));
         assert.equal(result.status, "ACCEPT_EXCERPT");
         assert.equal(result.excerpt, excerpt);
       }
+      return resolveExcerpt;
     };
-    checkExcerpts(ecm, ecmOriginals, ecmPassages, ecmId);
-    checkExcerpts(checkout, checkoutOriginals, passages, checkoutId);
+    const resolveExcerpt = checkExcerpts(inventory, inventoryPassages, ecmId, ecm);
+    const { bundle } = inventory.candidate;
+    assert.deepEqual(bundle.claim_revisions, ecm.bundle.claim_revisions);
+    assert.deepEqual(bundle.entity_revisions, ecm.bundle.entity_revisions);
+    const target = bundle.claim_revisions.at(-1);
+    assert.equal(target.object_revision_id, ecmId("deployment-r1"));
+    assert.deepEqual(target.evidence, [{ fragment_id: ecmId("target"), stance: "supports" }]);
+    assert.equal(bundle.entity_revisions.at(-1).label, "North cluster");
+    const designFragment = bundle.evidence_fragments.at(-2);
+    assert.equal(designFragment.source_revision_id, ecmId("design-r2"));
+    assert.deepEqual(designFragment.locator, { kind: "utf8-byte-range", start: 155, end: 207 });
+    assert.deepEqual(bundle.evidence_fragments.at(-1), {
+      fragment_id: ecmId("placement"),
+      source_revision_id: ecmId("inventory-r1"),
+      locator: { kind: "utf8-byte-range", start: 0, end: 59 },
+    });
+    assert.equal(bundle.source_revisions.at(-1).source_id, ecmId("inventory"));
+    const attempted = structuredClone(inventory.candidate);
+    attempted.bundle.entity_revisions.push({
+      entity_id: ecmId("south"),
+      revision_id: ecmId("south-r1"),
+      type_id: types.deployment,
+      label: "South cluster",
+    });
+    attempted.bundle.claim_revisions.push({
+      claim_id: ecmId("observed"),
+      revision_id: ecmId("observed-r1"),
+      subject_revision_id: ecmId("application-r1"),
+      object_revision_id: ecmId("south-r1"),
+      relation_type_id: "urn:kmm:example:observedAt",
+      evidence: [{ fragment_id: ecmId("placement"), stance: "supports" }],
+    });
+    assert.equal(resolveExcerpt(attempted, ecmId("placement")).status, "RELATION_UNDECLARED");
+    const rebound = structuredClone(inventory.candidate);
+    const edge = { fragment_id: ecmId("placement"), stance: "contradicts" };
+    rebound.bundle.claim_revisions.at(-1).evidence.push(edge);
+    assert.equal(resolveExcerpt(rebound, ecmId("target")).status, "CORE_HISTORY_REJECT");
+    rebound.bundle.evidence_fragments.at(-1).source_revision_id = ecmId("missing");
+    assert.equal(resolveExcerpt(rebound, ecmId("target")).status, "CORE_GRAPH_REJECT");
+    checkExcerpts({ candidate: checkout, originals: checkoutOriginals }, passages, checkoutId);
     for (const [children, expected] of architectureCases)
       checkArchitecture(checkout.bundle, children, expected);
     const withoutFirst = new Map(checkoutOriginals);
     withoutFirst.delete(checkoutId("plan-r1"));
-    const unavailable = configureSyntheticAdmission(Ajv, {
-      ...trusted,
-      prior: checkout,
-      originals: withoutFirst,
-    });
-    assert.equal(
-      unavailable(checkout, checkoutId("implementation")).status,
-      "HISTORY_VALID_NO_EXCERPT",
-    );
+    const missing = { ...trusted, prior: checkout, originals: withoutFirst };
+    const unavailable = configureSyntheticAdmission(Ajv, missing);
+    const unresolved = unavailable(checkout, checkoutId("implementation"));
+    assert.equal(unresolved.status, "HISTORY_VALID_NO_EXCERPT");
     const old = configureSyntheticAdmission(Ajv, {
       ...trusted,
       profileBytes: read("./fixtures/composition-61/composite.json", prototypePin),
