@@ -98,9 +98,6 @@ const documents = [
   ],
   ["policy", "policy-r1", "Encryption affects checkout. Checkout requires validation."],
 ];
-const checkoutOriginals = new Map(
-  documents.map(([, revision, text]) => [checkoutId(revision), Buffer.from(text)]),
-);
 const passages = {
   requirement: ["archive-r1", "Checkout requires validation."],
   implementation: ["plan-r1", "Loan Service will implement validation."],
@@ -126,44 +123,97 @@ const labels = {
   deployment: "West",
   security: "Encryption",
 };
-const checkout = {
-  ...prior,
-  bundle: {
-    core_version: prior.bundle.core_version,
-    source_revisions: documents.map(([source, revision, text]) => ({
-      source_id: checkoutId(source),
-      revision_id: checkoutId(revision),
-      sha256: createHash("sha256").update(text).digest("hex"),
-    })),
-    evidence_fragments: Object.entries(passages).map(([name, [revision, text]]) => {
-      const bytes = Buffer.from(text);
-      const start = checkoutOriginals.get(checkoutId(revision)).indexOf(bytes);
-      assert.ok(start >= 0);
-      return {
-        fragment_id: checkoutId(name),
-        source_revision_id: checkoutId(revision),
-        locator: { kind: "utf8-byte-range", start, end: start + bytes.length },
-      };
-    }),
-    entity_revisions: Object.entries(types).map(([name, type_id]) => ({
-      entity_id: checkoutId(name),
-      revision_id: checkoutId(name + "-r1"),
-      type_id,
-      label: labels[name],
-    })),
-    claim_revisions: Object.entries(triples).map(([name, [subject, relation_type_id, object]]) => ({
-      claim_id: checkoutId(name),
-      revision_id: checkoutId(name + "-r1"),
-      relation_type_id,
-      subject_revision_id: checkoutId(subject + "-r1"),
-      object_revision_id: checkoutId(object + "-r1"),
-      evidence: support[name].map((fragment) => ({
-        fragment_id: checkoutId(fragment),
-        stance: "supports",
+function design(designId, documents, passages, labels, support) {
+  const originals = new Map(
+    documents.map(([, revision, text]) => [designId(revision), Buffer.from(text)]),
+  );
+  const candidate = {
+    ...prior,
+    bundle: {
+      core_version: prior.bundle.core_version,
+      source_revisions: documents.map(([source, revision, text]) => ({
+        source_id: designId(source),
+        revision_id: designId(revision),
+        sha256: createHash("sha256").update(text).digest("hex"),
       })),
-    })),
-  },
+      evidence_fragments: Object.entries(passages).map(([name, [revision, text]]) => {
+        const bytes = Buffer.from(text);
+        const start = originals.get(designId(revision)).indexOf(bytes);
+        assert.ok(start >= 0);
+        return {
+          fragment_id: designId(name),
+          source_revision_id: designId(revision),
+          locator: { kind: "utf8-byte-range", start, end: start + bytes.length },
+        };
+      }),
+      entity_revisions: Object.keys(labels).map((name) => ({
+        entity_id: designId(name),
+        revision_id: designId(name + "-r1"),
+        type_id: types[name],
+        label: labels[name],
+      })),
+      claim_revisions: Object.keys(support).map((name) => {
+        const [subject, relation_type_id, object] = triples[name];
+        return {
+          claim_id: designId(name),
+          revision_id: designId(name + "-r1"),
+          relation_type_id,
+          subject_revision_id: designId(subject + "-r1"),
+          object_revision_id: designId(object + "-r1"),
+          evidence: support[name].map((fragment) => ({
+            fragment_id: designId(fragment),
+            stance: "supports",
+          })),
+        };
+      }),
+    },
+  };
+  return { candidate, originals };
+}
+
+const { candidate: checkout, originals: checkoutOriginals } = design(
+  checkoutId,
+  documents,
+  passages,
+  labels,
+  support,
+);
+
+const ecmId = (name) => id("ecm-" + name);
+const registration = "The boxed ECM application exposes the Registration API.";
+const input = "The Registration API accepts a document.";
+const encryption = "The encryption requirement impacts document registration.";
+const placement = "The boxed ECM application targets the North cluster.";
+const specification = [registration, input, encryption, placement].join(" ");
+const ecmPassages = {
+  boundary: ["design-r1", registration],
+  confirmation: ["design-r2", registration],
+  document: ["design-r2", input],
+  protection: ["design-r1", encryption],
+  target: ["design-r2", placement],
 };
+const { candidate: ecm, originals: ecmOriginals } = design(
+  ecmId,
+  [
+    ["design", "design-r1", specification],
+    ["design", "design-r2", specification],
+  ],
+  ecmPassages,
+  {
+    process: "Document registration",
+    security: "Encryption requirement",
+    application: "Boxed ECM application",
+    api: "Registration API",
+    data: "Document",
+    deployment: "North cluster",
+  },
+  {
+    impacts: ["protection"],
+    exposes: ["boundary", "confirmation"],
+    accepts: ["document"],
+    targets: ["target"],
+  },
+);
 
 const businessId = "urn:kmm:domain:business:0.1.0-candidate.1";
 const applicationId = "urn:kmm:domain:application:0.1.0-candidate.1";
@@ -277,26 +327,13 @@ test("checkout views include only referenced fragments and exact source revision
     assert.deepEqual([...single.keys()], [moduleId]);
     const view = single.get(moduleId);
     assert.deepEqual(view, selected.get(moduleId));
-    for (const [key, group, field] of viewFields) {
-      const ids = expected[key].map(checkoutId);
-      assert.deepEqual(
-        view[key].map((row) => row[field]),
-        ids,
-        key,
-      );
-      for (const [index, row] of view[key].entries()) {
-        assert.equal(row, selected.get(moduleId)[key][index]);
-        assert.equal(
-          row,
-          bundle[group].find((record) => record[field] === row[field]),
-        );
-      }
-    }
+    checkRecords(bundle, view, expected, checkoutId);
+    checkRecords(bundle, selected.get(moduleId), expected, checkoutId);
   }
 });
 
-function architectureView(bundle, children) {
-  const selected = [...views(bundle, children).values()];
+function architectureView(bundle, children, allowed = selections) {
+  const selected = [...project(bundle, selectDomains(children, allowed, allowed)).values()];
   const aggregate = {};
   for (const [key, , field] of viewFields) {
     // Each child references the same graph-validated records.
@@ -306,21 +343,43 @@ function architectureView(bundle, children) {
   return aggregate;
 }
 
-function checkArchitecture(bundle, children, expected) {
-  const aggregate = architectureView(bundle, children);
+function checkRecords(bundle, aggregate, expected, recordId) {
   for (const [key, group, field] of viewFields) {
-    const ids = expected[key].map(checkoutId);
+    const ids = expected[key].map(recordId);
     assert.deepEqual(
       aggregate[key].map((row) => row[field]),
       ids,
       key,
     );
-    for (const [index, row] of aggregate[key].entries())
-      assert.equal(
-        row,
-        bundle[group].find((record) => record[field] === ids[index]),
-      );
+    for (const row of aggregate[key]) {
+      const canonical = bundle[group].find((record) => record[field] === row[field]);
+      assert.equal(row, canonical);
+    }
   }
+}
+
+function checkGroup(bundle, children, expected, recordId, allowed) {
+  const aggregate = architectureView(bundle, children, allowed);
+  checkRecords(bundle, aggregate, expected, recordId);
+  const reversed = { ...bundle };
+  for (const [, group] of viewFields) reversed[group] = bundle[group].toReversed();
+  for (const [index] of children.entries()) {
+    const order = children.slice(index).concat(children.slice(0, index));
+    if (index) checkRecords(bundle, architectureView(bundle, order, allowed), expected, recordId);
+    checkRecords(
+      bundle,
+      architectureView(reversed, order.toReversed(), allowed),
+      expected,
+      recordId,
+    );
+  }
+  const empty = architectureView({ ...bundle, claim_revisions: [] }, children, allowed);
+  assert.deepEqual(empty, { claims: [], entities: [], evidence: [], sources: [] });
+  return aggregate;
+}
+
+function checkArchitecture(bundle, children, expected) {
+  const aggregate = checkGroup(bundle, children, expected, checkoutId, selections);
   const implementation = aggregate.claims.find(
     (row) => row.revision_id === checkoutId("implementedBy-r1"),
   );
@@ -330,24 +389,95 @@ function checkArchitecture(bundle, children, expected) {
   assert.equal(archive.sha256, first.sha256);
   assert.notEqual(archive.source_id, first.source_id);
   assert.equal(first.source_id, second.source_id);
-  return aggregate;
 }
 
 for (const [children, expected] of architectureCases) {
   test(`Architecture groups ${children.length} selected checkout domains`, () => {
-    const bundle = checkout.bundle;
-    const aggregate = checkArchitecture(bundle, children, expected);
-    const reversed = { ...bundle };
-    for (const [, group] of viewFields) reversed[group] = bundle[group].toReversed();
-    assert.deepEqual(architectureView(reversed, children.toReversed()), aggregate);
-    assert.deepEqual(architectureView({ ...bundle, claim_revisions: [] }, children), {
-      claims: [],
-      entities: [],
-      evidence: [],
-      sources: [],
-    });
+    checkArchitecture(checkout.bundle, children, expected);
   });
 }
+
+// Test-only questions. These keys are outside the module selection namespace.
+const ecmSelections = new Map([
+  ["security", ["impacts"]],
+  ["integration", ["exposes", "accepts"]],
+  ["infrastructure", ["exposes", "targets"]],
+]);
+
+// Independent, sorted suffixes for each selection, including both equal-byte revisions.
+const ecmCases = {
+  security: {
+    claims: ["impacts-r1"],
+    entities: ["process-r1", "security-r1"],
+    evidence: ["protection"],
+    sources: ["design-r1"],
+  },
+  integration: {
+    claims: ["accepts-r1", "exposes-r1"],
+    entities: ["api-r1", "application-r1", "data-r1"],
+    evidence: ["boundary", "confirmation", "document"],
+    sources: ["design-r1", "design-r2"],
+  },
+  infrastructure: {
+    claims: ["exposes-r1", "targets-r1"],
+    entities: ["api-r1", "application-r1", "deployment-r1"],
+    evidence: ["boundary", "confirmation", "target"],
+    sources: ["design-r1", "design-r2"],
+  },
+  "security integration": {
+    claims: ["accepts-r1", "exposes-r1", "impacts-r1"],
+    entities: ["api-r1", "application-r1", "data-r1", "process-r1", "security-r1"],
+    evidence: ["boundary", "confirmation", "document", "protection"],
+    sources: ["design-r1", "design-r2"],
+  },
+  "security infrastructure": {
+    claims: ["exposes-r1", "impacts-r1", "targets-r1"],
+    entities: ["api-r1", "application-r1", "deployment-r1", "process-r1", "security-r1"],
+    evidence: ["boundary", "confirmation", "protection", "target"],
+    sources: ["design-r1", "design-r2"],
+  },
+  "integration infrastructure": {
+    claims: ["accepts-r1", "exposes-r1", "targets-r1"],
+    entities: ["api-r1", "application-r1", "data-r1", "deployment-r1"],
+    evidence: ["boundary", "confirmation", "document", "target"],
+    sources: ["design-r1", "design-r2"],
+  },
+  "security integration infrastructure": {
+    claims: ["accepts-r1", "exposes-r1", "impacts-r1", "targets-r1"],
+    entities: ["api-r1", "application-r1", "data-r1", "deployment-r1", "process-r1", "security-r1"],
+    evidence: ["boundary", "confirmation", "document", "protection", "target"],
+    sources: ["design-r1", "design-r2"],
+  },
+};
+
+test("boxed ECM registration scopes all seven selections to canonical design records", () => {
+  const bundle = ecm.bundle;
+  const [first, second] = bundle.source_revisions;
+  assert.equal(first.source_id, second.source_id);
+  assert.equal(first.sha256, second.sha256);
+  assert.deepEqual(ecmOriginals.get(first.revision_id), ecmOriginals.get(second.revision_id));
+  const exposure = bundle.claim_revisions.find((row) => row.revision_id === ecmId("exposes-r1"));
+  assert.deepEqual(
+    exposure.evidence.map((edge) => edge.fragment_id),
+    [ecmId("boundary"), ecmId("confirmation")],
+  );
+  for (const [selection, expected] of Object.entries(ecmCases))
+    checkGroup(bundle, selection.split(" "), expected, ecmId, ecmSelections);
+});
+
+test("boxed ECM selections reject unknown and duplicate keys and preserve module boundaries", () => {
+  for (const unknown of [applicationId, release, "caller"])
+    assert.throws(
+      () => architectureView(ecm.bundle, ["security", unknown], ecmSelections),
+      /UNKNOWN_DOMAIN/,
+    );
+  assert.throws(
+    () => architectureView(ecm.bundle, ["integration", "integration"], ecmSelections),
+    /DUPLICATE_SELECTION/,
+  );
+  assert.throws(() => architectureView(ecm.bundle, [], ecmSelections), /INVALID_SELECTION/);
+  assert.throws(() => views(ecm.bundle, ["security"]), /UNKNOWN_DOMAIN/);
+});
 
 test("Architecture refuses invalid child selections", () => {
   for (const [children, error] of [
@@ -386,11 +516,11 @@ function select(requested, forward, reverse) {
   return { profileBytes, profilePin, prior, originals };
 }
 
-function selectDomains(requested, rules) {
+function selectDomains(requested, allowed, rules) {
   if (!Array.isArray(requested) || !requested.length) throw Error("INVALID_SELECTION");
   const resolved = new Map();
   for (const [moduleId, names] of rules) {
-    const expected = selections.get(moduleId);
+    const expected = allowed.get(moduleId);
     if (!expected) throw Error("UNKNOWN_DOMAIN");
     if (
       !Array.isArray(names) ||
@@ -404,7 +534,7 @@ function selectDomains(requested, rules) {
   const selected = new Map();
   for (const moduleId of requested) {
     if (typeof moduleId !== "string" || !moduleId) throw Error("INVALID_SELECTION");
-    if (!selections.has(moduleId)) throw Error("UNKNOWN_DOMAIN");
+    if (!allowed.has(moduleId)) throw Error("UNKNOWN_DOMAIN");
     if (selected.has(moduleId)) throw Error("DUPLICATE_SELECTION");
     if (!resolved.has(moduleId)) throw Error("INVALID_SELECTION");
     selected.set(moduleId, resolved.get(moduleId));
@@ -414,7 +544,10 @@ function selectDomains(requested, rules) {
 
 // Project structurally valid synthetic bundles only. Admission also checks types and history.
 function views(bundle, requested, rules = selections) {
-  const relations = selectDomains(requested, rules);
+  return project(bundle, selectDomains(requested, selections, rules));
+}
+
+function project(bundle, relations) {
   if (graphFindings(bundle).length) throw Error("CORE_GRAPH_REJECT");
   const identities = new Map();
   for (const [kind, field] of [
@@ -550,16 +683,20 @@ if (process.argv[2]) {
     assert.equal(version, process.argv[3] === "--local" ? "8.12.0" : "8.20.0");
     const trusted = select(release, compatibility, compatibility);
     const admit = configureSyntheticAdmission(Ajv, trusted);
-    const admitCheckout = configureSyntheticAdmission(Ajv, {
-      ...trusted,
-      prior: checkout,
-      originals: checkoutOriginals,
-    });
-    for (const [name, [, excerpt]] of Object.entries(passages)) {
-      const result = admitCheckout(checkout, checkoutId(name));
-      assert.equal(result.status, "ACCEPT_EXCERPT");
-      assert.equal(result.excerpt, excerpt);
-    }
+    const checkExcerpts = (candidate, originals, passages, recordId) => {
+      const resolveExcerpt = configureSyntheticAdmission(Ajv, {
+        ...trusted,
+        prior: candidate,
+        originals,
+      });
+      for (const [name, [, excerpt]] of Object.entries(passages)) {
+        const result = resolveExcerpt(candidate, recordId(name));
+        assert.equal(result.status, "ACCEPT_EXCERPT");
+        assert.equal(result.excerpt, excerpt);
+      }
+    };
+    checkExcerpts(ecm, ecmOriginals, ecmPassages, ecmId);
+    checkExcerpts(checkout, checkoutOriginals, passages, checkoutId);
     for (const [children, expected] of architectureCases)
       checkArchitecture(checkout.bundle, children, expected);
     const withoutFirst = new Map(checkoutOriginals);
